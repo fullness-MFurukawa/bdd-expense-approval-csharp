@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Fullness.Expense.Domain.Model;
 
 namespace Fullness.Expense.Steps.Common;
@@ -12,11 +14,22 @@ namespace Fullness.Expense.Steps.Common;
 /// </remarks>
 public static class StepValueConverter
 {
+    /// <summary>「10,000円」の形の金額。カンマとマイナスの符号を許す</summary>
+    private static readonly Regex MoneyPattern = new("^(-?[0-9,]+)円$");
+
     /// <summary>承認ルートと承認の記録の、役割の区切り</summary>
     private const char RoleSeparator = '、';
 
     /// <summary>承認の記録が無いことを表す値</summary>
     private const string None = "なし";
+
+    private static readonly Dictionary<string, ExpenseType> ExpenseTypes = new()
+    {
+        ["交通費"] = ExpenseType.Transportation,
+        ["会議費"] = ExpenseType.Meeting,
+        ["備品"] = ExpenseType.Equipment,
+        ["交際費"] = ExpenseType.Entertainment,
+    };
 
     private static readonly Dictionary<string, ApproverRole> ApproverRoles = new()
     {
@@ -32,6 +45,19 @@ public static class StepValueConverter
         ["申請期限を過ぎている"] = RejectionReason.DeadlinePassed,
         ["領収書が添付されていない"] = RejectionReason.ReceiptRequired,
     };
+
+    /// <summary>「10,000円」の形の金額を変換する。</summary>
+    public static Money ToMoney(string value)
+    {
+        var digits = Match(MoneyPattern, value, "金額").Groups[1].Value.Replace(",", "");
+        return long.TryParse(digits, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var amount)
+            ? new Money(amount)
+            : throw new ArgumentException($"金額の形式が正しくない: {value}");
+    }
+
+    /// <summary>経費の種別（交通費、会議費、備品、交際費）を変換する。</summary>
+    public static ExpenseType ToExpenseType(string value) =>
+        Lookup(ExpenseTypes, value, "種別");
 
     /// <summary>承認者の役割（上長、部門長、経理）を変換する。</summary>
     public static ApproverRole ToApproverRole(string value) =>
@@ -54,6 +80,14 @@ public static class StepValueConverter
 
     private static IReadOnlyList<ApproverRole> ToRoles(string value) =>
         [.. value.Split(RoleSeparator).Select(ToApproverRole)];
+
+    private static Match Match(Regex pattern, string value, string item)
+    {
+        var match = pattern.Match(value);
+        return match.Success
+            ? match
+            : throw new ArgumentException($"{item}の形式が正しくない: {value}");
+    }
 
     private static T Lookup<T>(Dictionary<string, T> values, string value, string item) =>
         values.TryGetValue(value, out var converted)

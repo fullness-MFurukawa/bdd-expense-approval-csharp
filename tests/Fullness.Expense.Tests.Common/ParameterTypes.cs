@@ -13,6 +13,14 @@ namespace Fullness.Expense.Steps.Common;
 [Binding]
 public class ParameterTypes
 {
+    /// <summary>「10,000円」の形の金額を変換する。カンマとマイナスの符号を許す。</summary>
+    [StepArgumentTransformation("(-?[0-9,]+円)", Name = "金額")]
+    public Money ToMoney(string value) => StepValueConverter.ToMoney(value);
+
+    /// <summary>経費の種別を変換する。</summary>
+    [StepArgumentTransformation("(交通費|会議費|備品|交際費)", Name = "種別")]
+    public ExpenseType ToExpenseType(string value) => StepValueConverter.ToExpenseType(value);
+
     /// <summary>承認者の役割を変換する。</summary>
     [StepArgumentTransformation("(上長|部門長|経理)", Name = "役割")]
     public ApproverRole ToApproverRole(string value) => StepValueConverter.ToApproverRole(value);
