@@ -5,7 +5,10 @@ using Fullness.Expense.Infrastructure.Repository;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDomainFactories();
+builder.Services.AddDomainServices();
 builder.Services.AddInfrastructure();
+builder.Services.AddApplication();
+builder.Services.AddClock();
 
 var app = builder.Build();
 
