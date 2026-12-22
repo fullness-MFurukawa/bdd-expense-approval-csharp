@@ -41,6 +41,15 @@ public static class StepValueConverter
         ["経理"] = ApproverRole.Accounting,
     };
 
+    private static readonly Dictionary<string, ClaimStatus> ClaimStatuses = new()
+    {
+        ["承認待ち"] = ClaimStatus.PendingApproval,
+        ["差戻し"] = ClaimStatus.Returned,
+        ["承認済み"] = ClaimStatus.Approved,
+        ["精算済み"] = ClaimStatus.Settled,
+        ["取下げ済み"] = ClaimStatus.Withdrawn,
+    };
+
     private static readonly Dictionary<string, RejectionReason> RejectionReasons = new()
     {
         ["金額が下限に満たない"] = RejectionReason.AmountBelowMinimum,
@@ -89,6 +98,10 @@ public static class StepValueConverter
     /// </summary>
     public static IReadOnlyList<ApproverRole> ToApprovedRoles(string value) =>
         value == None ? [] : ToRoles(value);
+
+    /// <summary>経費申請の状態（承認待ち、差戻し、承認済み、精算済み、取下げ済み）を変換する。</summary>
+    public static ClaimStatus ToClaimStatus(string value) =>
+        Lookup(ClaimStatuses, value, "状態");
 
     /// <summary>領収書の有無（あり、なし）を変換する。</summary>
     public static bool ToReceiptAttached(string value) =>

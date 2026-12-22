@@ -130,6 +130,7 @@
 | — | `<対象のクラス>TestSteps` | ステップ定義（`ExpenseClaimTestSteps` など）。実装のために設けた。対応する用語はない。 |
 | — | `CommonSteps` | 単体テストの共通ステップ（`Fullness.Expense.Steps.Unit`）。実装のために設けた。対応する用語はない。 |
 | — | `UnitScenarioContext` | 単体テストのステップ定義のクラスの間で共有する、シナリオごとの状態（`Fullness.Expense.Steps.Unit`）。実装のために設けた。対応する用語はない。CS-028 |
+| — | `SubmissionPolicyStub`、`ApprovalRoutePolicyStub` | `SubmissionPolicy` と `ApprovalRoutePolicy` のテストダブル。前提で与えた結果を返す。`ExpenseClaimTestSteps` の中の `private` なクラスとする。実装のために設けた。対応する用語はない。CS-024 |
 | — | `ParameterTypes` | ステップ文のパラメータ型（`Fullness.Expense.Steps.Common`）。実装のために設けた。対応する用語はない。 |
 | — | `StepValueConverter` | ステップ文と表の値を、ドメインの値に変換する（`Fullness.Expense.Steps.Common`）。`static` のメソッドだけを持つ。実装のために設けた。対応する用語はない。 |
 | — | `ApprovalRouteEqualityTest` | MSTest のテスト（`Fullness.Expense.Domain.Model`）。検証の内容は `testing.md`「6. MSTest のテスト」に従う。実装のために設けた。対応する用語はない。CS-031 |

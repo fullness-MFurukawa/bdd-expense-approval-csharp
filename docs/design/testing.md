@@ -49,7 +49,7 @@
 
 - 業務処理のメソッドごとに、規則のすべての場合と、境界値を検証します。
 - 協調するクラスは、テストダブルに替えます。`ExpenseClaim` の申請する処理と再申請する処理に渡す申請の検証（`SubmissionPolicy`）と承認ルートの決定（`ApprovalRoutePolicy`）は、ステップ定義が作成するテストダブルに替えます。協調するクラスの結果（「申請の検証は領収書が添付されていないため受け付けない」「承認ルートの決定の結果は 上長、部門長 である」など）は、シナリオの前提として記述します。協調するクラスの規則は、そのクラスの .feature で検証します。
-- テストダブルは、ドメインサービスを継承し、`virtual` の処理（`Validate`、`Decide`）を上書きしたクラスとします。`ExpenseClaimTestSteps` の中に置き、モックのライブラリは使用しません（CS-024）。
+- テストダブルは、ドメインサービスを継承し、`virtual` の処理（`Validate`、`Decide`）を上書きしたクラスとします。`SubmissionPolicyStub` と `ApprovalRoutePolicyStub` を `ExpenseClaimTestSteps` の中に置き、モックのライブラリは使用しません（CS-024）。
 - 前提の経費申請は、Factory（`ExpenseClaimFactory`）で、状態、承認ルート、承認の記録を指定して作成します。
 - ASP.NET Core と Entity Framework Core を起動しません。
 

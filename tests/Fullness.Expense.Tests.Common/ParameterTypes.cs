@@ -45,6 +45,10 @@ public class ParameterTypes
         Name = "承認の記録")]
     public IReadOnlyList<ApproverRole> ToApprovedRoles(string value) => StepValueConverter.ToApprovedRoles(value);
 
+    /// <summary>経費申請の状態を変換する。</summary>
+    [StepArgumentTransformation("(承認待ち|差戻し|承認済み|精算済み|取下げ済み)", Name = "状態")]
+    public ClaimStatus ToClaimStatus(string value) => StepValueConverter.ToClaimStatus(value);
+
     /// <summary>領収書の有無（あり、なし）を変換する。</summary>
     [StepArgumentTransformation("(あり|なし)", Name = "領収書")]
     public bool ToReceiptAttached(string value) => StepValueConverter.ToReceiptAttached(value);
