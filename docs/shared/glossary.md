@@ -156,7 +156,7 @@
 | ユビキタス言語 | C# | 備考 |
 |---|---|---|
 | — | `DomainFactoryConfiguration` | `[DomainFactory]` が付いたクラスを登録する（`AddDomainFactories`）。実装のために設けた。対応する用語はない。CS-023 |
-| — | `InfrastructureConfiguration` | データベースの接続、`ExpenseDbContext`、Adapter、リポジトリの実装を登録する（`AddInfrastructure`）。実装のために設けた。対応する用語はない。CS-037 |
+| — | `InfrastructureConfiguration` | データベースの接続、`ExpenseDbContext`、Adapter、リポジトリの実装、`SampleEmployeeLoader` を登録する（`AddInfrastructure`）。実装のために設けた。対応する用語はない。CS-037 |
 
 ## ステップ定義
 

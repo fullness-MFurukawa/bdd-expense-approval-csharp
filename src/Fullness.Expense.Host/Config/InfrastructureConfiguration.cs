@@ -1,5 +1,6 @@
 using Fullness.Expense.Domain.Repository;
 using Fullness.Expense.Infrastructure.Adapter;
+using Fullness.Expense.Infrastructure.Initializer;
 using Fullness.Expense.Infrastructure.Repository;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ namespace Fullness.Expense.Host.Config;
 public static class InfrastructureConfiguration
 {
     /// <summary>
-    /// データベースの接続、ExpenseDbContext、Adapter、リポジトリの実装を登録する。
+    /// データベースの接続、ExpenseDbContext、Adapter、リポジトリの実装、サンプルの社員の登録を担当するクラスを登録する。
     /// </summary>
     /// <param name="services">登録先</param>
     /// <returns>登録先</returns>
@@ -28,6 +29,7 @@ public static class InfrastructureConfiguration
         services.AddSingleton<EmployeeEntityAdapter>();
         services.AddScoped<IExpenseClaimRepository, EfExpenseClaimRepository>();
         services.AddScoped<IEmployeeRepository, EfEmployeeRepository>();
+        services.AddScoped<SampleEmployeeLoader>();
 
         return services;
     }

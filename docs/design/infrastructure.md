@@ -30,7 +30,7 @@ Entity Framework Core 用のクラスは、値の保持だけを担当します�
 |---|---|---|
 | `DomainFactoryConfiguration`（`AddDomainFactories`） | `[DomainFactory]` の付いた Factory の実装。`IFactory<S, T>` の型で登録する（CS-023） | シングルトン |
 | `InfrastructureConfiguration`（`AddInfrastructure`） | データベースを保持するための接続、2つの Adapter | シングルトン |
-| | `ExpenseDbContext`、2つのリポジトリの実装 | スコープ |
+| | `ExpenseDbContext`、2つのリポジトリの実装、`SampleEmployeeLoader` | スコープ |
 
 リポジトリの実装は、ドメイン層のインターフェイスの型で登録します。
 
