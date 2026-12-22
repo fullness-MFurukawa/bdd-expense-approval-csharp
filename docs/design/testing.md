@@ -2,7 +2,7 @@
 
 テストの構成、層ごとのテストの水準、シナリオの書式、シナリオを作成する対象、ステップ定義の構成、MSTest のテストに残すものを記述します。設計の判断は開発者が行い、AI はこの文書に従います。判断の理由は `decisions.md` に記録します。
 
-アプリケーション層とプレゼンテーション層の詳細は、それぞれの段階で追記します。
+プレゼンテーション層の詳細は、段階5で追記します。
 
 ## 1. テストの構成
 
@@ -23,10 +23,10 @@
 | ドメイン層（`Domain.Model`） | `ExpenseClaim`、`ApprovalRoute`、`RejectionReason` | 単体テスト | `@unit` |
 | ドメイン層（`Domain.Service`） | `ApprovalRoutePolicy`、`SubmissionPolicy`、`ApproverRoleResolver` | 単体テスト | `@unit` |
 | インフラストラクチャ層（`Infrastructure.Repository`） | `EfExpenseClaimRepository`、`EfEmployeeRepository` | 結合テスト | `@integration` |
-| アプリケーション層 | 7つのインタラクター（段階4） | 結合テスト | `@integration`、フローの番号 |
+| アプリケーション層（`Application.Interactor`） | 7つのインタラクター | 結合テスト | `@integration`、フローの番号 |
 | プレゼンテーション層 | コントローラ（段階5） | 結合テスト | `@integration`、フローの番号 |
 
-テストのプロジェクトの構成は、`architecture.md`「4. テストのプロジェクトの構成」に従います。ドメイン層の単体テストと、リポジトリの実装の結合テストに関わるクラスは、次のとおりです。
+テストのプロジェクトの構成は、`architecture.md`「4. テストのプロジェクトの構成」に従います。ドメイン層の単体テストと、リポジトリの実装とインタラクターの結合テストに関わるクラスは、次のとおりです。
 
 | プロジェクト | 名前空間 | クラス |
 |---|---|---|
@@ -36,7 +36,8 @@
 | | `Fullness.Expense.Steps.Unit` | `CommonSteps`、`UnitScenarioContext`（単体テストだけで使用する） |
 | `Fullness.Expense.Infrastructure.Tests` | `Fullness.Expense.Infrastructure.Repository` | `EfExpenseClaimRepositoryTestSteps`、`EfEmployeeRepositoryTestSteps`、`RepositoryTestConfiguration` |
 | | `Fullness.Expense.Infrastructure.Repository` | `EfExpenseClaimRepositoryExceptionTest`、`EfEmployeeRepositoryExceptionTest`（MSTest のテスト。「6. MSTest のテスト」） |
-| `Fullness.Expense.Tests.Common` | `Fullness.Expense.Steps.Common` | `ParameterTypes`、`StepValueConverter`（単体テストと結合テストで共通に使用する） |
+| `Fullness.Expense.Application.Tests` | `Fullness.Expense.Application.Interactor` | 7つのインタラクターの `TestSteps`、`InteractorCommonSteps`、`InteractorScenarioContext`、`InteractorTestConfiguration` |
+| `Fullness.Expense.Tests.Common` | `Fullness.Expense.Steps.Common` | `ParameterTypes`、`StepValueConverter`（単体テストと結合テストで共通に使用する）、`TestClock`（結合テストで使用する） |
 
 ## 2. 層ごとのテストの水準
 
@@ -63,6 +64,16 @@
 - 保存と取得は、それぞれ別のスコープで実行し、データベースから読み直した内容を照合します。1つのスコープを使い続けると、取得が `ExpenseDbContext` の中のオブジェクトを返し、データベースに反映されていない誤りを検出できません。照合は、すべての項目について行います。
 - ステップ定義は、保存する経費申請と、照合に使用する経費申請を、どちらも Factory で作成します。そのため、Factory の組み立ての誤りは、このシナリオでは検出できません。Factory の誤りは、ドメイン層の単体テストとインタラクターの結合テストで検出します（Java 版 D-094）。
 - 検証しない事項は、CS-042 に記録します。
+
+### インタラクター
+
+- ドメイン層とリポジトリの実装は実物を使用し、データベースはメモリ上の SQLite を使用します。HTTP は通しません。
+- `InteractorTestConfiguration` が、本番と同じ `Host.Config` の登録を使用し、時計だけを `TestClock` に替えて、シナリオごとに依存性の注入とデータベースを構築します（CS-052）。`Program.cs` は実行しないため、サンプルの社員は登録されません。
+- テストの対象は、ユースケースのインターフェイスの型で取得します。トランザクションの範囲は、インタラクターが定めます。
+- 前提の経費申請は、申請、承認、差戻しのユースケースを実行して作成します。前提の実行では例外を捕まえず、前提の失敗としてシナリオを止めます。
+- 受け入れ基準のフローごとに、代表的な値で検証します。規則の細かい場合と境界値は、ドメイン層の単体テストで検証するため、繰り返しません。
+- 結果は、操作の結果と、リポジトリから読み直した経費申請（「登録されている経費申請」）で照合します。操作の前の取得、ユースケースの実行、操作の後の取得は、それぞれ別のスコープで実行します。
+- 検証しない事項は、CS-045、CS-048、CS-049 に記録します。
 
 ## 3. シナリオの書式
 
@@ -109,10 +120,13 @@
 | 範囲 | 共通ステップ | 共有する状態 | 状態の共有の仕組み |
 |---|---|---|---|
 | 単体テスト | `CommonSteps` | `UnitScenarioContext` | Reqnroll の標準の機能。シナリオごとに作成し、ステップ定義のコンストラクタに渡す |
+| インタラクターの結合テスト | `InteractorCommonSteps` | `InteractorScenarioContext` | 単体テストと同じ |
+
+インタラクターの結合テストでは、複数の .feature で使用するステップと、前提のステップを `InteractorCommonSteps` に、1つの .feature だけで使用するもしとならばのステップを、それぞれの `TestSteps` に置きます。
 
 リポジトリの実装の結合テストには、共通ステップを設けません。2つの .feature に、同じステップ文がないためです。シナリオの状態は、それぞれのステップ定義のクラスが保持します。`RepositoryTestConfiguration` は、Reqnroll の標準の機能で、シナリオごとに作成し、ステップ定義のコンストラクタに渡します。
 
-アプリケーション層とプレゼンテーション層の結合テストの共通ステップと状態の共有は、段階4以降で定めます。
+プレゼンテーション層の結合テストの共通ステップと状態の共有は、段階5で定めます。
 
 - ステップ定義のクラスには `[Binding]` を付けます。ステップの種別は、前提を `[Given]`、もしを `[When]`、ならばを `[Then]` とします。
 - 同じプロジェクトのステップ定義は、すべての .feature で有効になります。同じプロジェクトの中で、同じステップ文のステップ定義を重複させません（CS-017）。
@@ -129,6 +143,8 @@
 |---|---|
 | `ParameterTypes` | ステップ文のパラメータ型（{日付}、{金額}、{種別}、{状態} など）。`[StepArgumentTransformation]` で定義する。変換は `StepValueConverter` に任せる。 |
 | `StepValueConverter` | ステップ文と表の値を、ドメインの値に変換する。`static` のメソッドだけを持つ。形式の誤りと不明な値は `ArgumentException` とする。日本語の名称と値の対応は、対訳表の「列挙の値」に従う。 |
+
+今日の日付は、`TestClock` の `SetToday` で設定します（CS-046）。
 
 項目と値を並べた2列の表は、`StepValueConverter` の `ToItems` で、項目の名前と値の対応に変換します。Reqnroll は表の1行目を見出しとして扱うため、1行目も項目に含めます。
 
