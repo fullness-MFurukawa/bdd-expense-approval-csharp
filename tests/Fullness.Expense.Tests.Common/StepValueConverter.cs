@@ -14,6 +14,9 @@ namespace Fullness.Expense.Steps.Common;
 /// </remarks>
 public static class StepValueConverter
 {
+    /// <summary>「2027年9月15日」の形の日付</summary>
+    private static readonly Regex DatePattern = new("^([0-9]{4})年([0-9]{1,2})月([0-9]{1,2})日$");
+
     /// <summary>「10,000円」の形の金額。カンマとマイナスの符号を許す</summary>
     private static readonly Regex MoneyPattern = new("^(-?[0-9,]+)円$");
 
@@ -46,6 +49,19 @@ public static class StepValueConverter
         ["領収書が添付されていない"] = RejectionReason.ReceiptRequired,
     };
 
+    private static readonly Dictionary<string, bool> ReceiptAttached = new()
+    {
+        ["あり"] = true,
+        ["なし"] = false,
+    };
+
+    /// <summary>「2027年9月15日」の形の日付を変換する。</summary>
+    public static DateOnly ToDate(string value)
+    {
+        var groups = Match(DatePattern, value, "日付").Groups;
+        return new DateOnly(int.Parse(groups[1].Value), int.Parse(groups[2].Value), int.Parse(groups[3].Value));
+    }
+
     /// <summary>「10,000円」の形の金額を変換する。</summary>
     public static Money ToMoney(string value)
     {
@@ -73,6 +89,10 @@ public static class StepValueConverter
     /// </summary>
     public static IReadOnlyList<ApproverRole> ToApprovedRoles(string value) =>
         value == None ? [] : ToRoles(value);
+
+    /// <summary>領収書の有無（あり、なし）を変換する。</summary>
+    public static bool ToReceiptAttached(string value) =>
+        Lookup(ReceiptAttached, value, "領収書の有無");
 
     /// <summary>受け付けない理由を変換する。</summary>
     public static RejectionReason ToRejectionReason(string value) =>

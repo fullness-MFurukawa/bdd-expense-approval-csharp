@@ -13,6 +13,10 @@ namespace Fullness.Expense.Steps.Common;
 [Binding]
 public class ParameterTypes
 {
+    /// <summary>「2027年9月15日」の形の日付を変換する。</summary>
+    [StepArgumentTransformation("([0-9]{4}年[0-9]{1,2}月[0-9]{1,2}日)", Name = "日付")]
+    public DateOnly ToDate(string value) => StepValueConverter.ToDate(value);
+
     /// <summary>「10,000円」の形の金額を変換する。カンマとマイナスの符号を許す。</summary>
     [StepArgumentTransformation("(-?[0-9,]+円)", Name = "金額")]
     public Money ToMoney(string value) => StepValueConverter.ToMoney(value);
@@ -40,6 +44,10 @@ public class ParameterTypes
         "(なし|(?:上長|部門長|経理)(?:、(?:上長|部門長|経理))*)",
         Name = "承認の記録")]
     public IReadOnlyList<ApproverRole> ToApprovedRoles(string value) => StepValueConverter.ToApprovedRoles(value);
+
+    /// <summary>領収書の有無（あり、なし）を変換する。</summary>
+    [StepArgumentTransformation("(あり|なし)", Name = "領収書")]
+    public bool ToReceiptAttached(string value) => StepValueConverter.ToReceiptAttached(value);
 
     /// <summary>受け付けない理由を変換する。</summary>
     [StepArgumentTransformation(
