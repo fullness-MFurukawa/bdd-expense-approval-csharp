@@ -11,7 +11,7 @@
 | ドメイン層 | 業務の判断。値オブジェクト、エンティティ、ドメインサービス。 | なし | `domain.md` |
 | アプリケーション層 | ユースケースの実行。ドメイン層の呼び出しの順序を制御する。操作する社員の役割の判定を呼び出し、トランザクションを管理する。 | ドメイン層 | `application.md` |
 | インフラストラクチャ層 | 永続化、外部との接続。 | ドメイン層、アプリケーション層 | `infrastructure.md` |
-| プレゼンテーション層 | API の入出力。HTTP の要求と応答の変換、失敗の応答への変換。 | アプリケーション層、ドメイン層（例外だけ） | `presentation.md`（段階5で作成） |
+| プレゼンテーション層 | API の入出力。HTTP の要求と応答の変換、失敗の応答への変換。 | アプリケーション層、ドメイン層（例外だけ） | `presentation.md` |
 
 依存の向きは、内側（ドメイン層）に向けます。ドメイン層は、ASP.NET Core と Entity Framework Core に依存させません。ドメイン層で使用できるのは、.NET の標準ライブラリだけです。
 
@@ -34,7 +34,7 @@ Shared は層ではなく、どの層にも属さない共通のプロジェク�
 
 ### 起動と設定（Host）
 
-アプリケーションの起動と、依存性の注入の設定は、`Fullness.Expense.Host` に置きます（CS-009）。Java 版の起動クラスと `config` に対応します。ドメイン層の `[DomainService]` と `[DomainFactory]` が付いたクラスは、属性をもとに `Host.Config` が登録します（CS-023）。データベースの選択と、インフラストラクチャ層のクラスの登録も、`Host.Config` が行います（CS-035、CS-037）。アプリケーション層のクラスと時計の登録も、同じです（CS-046、CS-050）。Host は、すべての層を参照できる唯一のプロジェクトです。Host を参照する `src/` のプロジェクトは設けません。
+アプリケーションの起動と、依存性の注入の設定は、`Fullness.Expense.Host` に置きます（CS-009）。Java 版の起動クラスと `config` に対応します。ドメイン層の `[DomainService]` と `[DomainFactory]` が付いたクラスは、属性をもとに `Host.Config` が登録します（CS-023）。データベースの選択と、インフラストラクチャ層のクラスの登録も、`Host.Config` が行います（CS-035、CS-037）。アプリケーション層のクラスと時計の登録も、同じです（CS-046、CS-050）。プレゼンテーション層のクラス、失敗の応答、OpenAPI の仕様の登録も、同じです（CS-060）。Host は、すべての層を参照できる唯一のプロジェクトです。Host を参照する `src/` のプロジェクトは設けません。
 
 ### 集約の組み立て（Factory）
 
@@ -57,7 +57,7 @@ Factory の実装（`ExpenseClaimFactory`）は、Domain のプロジェクト�
 
 ### 層の依存の検証
 
-プロジェクトの参照に含まれない層を使用すると、ビルドが失敗します。プロジェクトの参照だけでは防げない規則は、ArchUnitNET を使用したテスト `LayerDependencyTest` で検証します。`LayerDependencyTest` は、段階5で作成します。
+プロジェクトの参照に含まれない層を使用すると、ビルドが失敗します。プロジェクトの参照だけでは防げない規則は、ArchUnitNET を使用したテスト `LayerDependencyTest` で検証します（CS-063）。
 
 | 規則 | 検証の方法 |
 |---|---|
@@ -65,7 +65,7 @@ Factory の実装（`ExpenseClaimFactory`）は、Domain のプロジェクト�
 | ドメイン層は、他の層（アプリケーション層、インフラストラクチャ層、プレゼンテーション層、設定）に依存しない | プロジェクトの参照 |
 | ドメイン層は、.NET の標準ライブラリと、ドメイン層自身だけに依存する | プロジェクトの参照（Shared と他の層）、`LayerDependencyTest`（外部のライブラリ） |
 | アプリケーション層は、インフラストラクチャ層とプレゼンテーション層に依存しない | プロジェクトの参照 |
-| プレゼンテーション層は、インフラストラクチャ層に依存しない | プロジェクトの参照 |
+| プレゼンテーション層は、インフラストラクチャ層に依存しない | プロジェクトの参照、`LayerDependencyTest` |
 | プレゼンテーション層は、アプリケーション層のインタラクターに依存しない | `LayerDependencyTest` |
 | プレゼンテーション層は、`Domain.Model`、`Domain.Service`、`Domain.Repository`、`Domain.Factory` に依存しない | `LayerDependencyTest` |
 | プレゼンテーション層は、アプリケーション層の Adapter（`Application.Adapter`）に依存しない | `LayerDependencyTest` |
@@ -77,7 +77,9 @@ Factory の実装（`ExpenseClaimFactory`）は、Domain のプロジェクト�
 
 `internal` のコンストラクタは、Domain のプロジェクトのすべてのクラスから呼び出せます。そのため、最後の規則は `LayerDependencyTest` で検証します。
 
-プロジェクトの参照で防げる規則を `LayerDependencyTest` にも置くかどうかは、段階5で定めます。層の規則を変更した場合は、プロジェクトの参照と `LayerDependencyTest` も、同じ作業の中で更新します。
+「プレゼンテーション層は、インフラストラクチャ層に依存しない」は、プロジェクトの参照を1つ加えると破ることができるため、`LayerDependencyTest` にも置きます。「プロジェクトの参照」だけで検証する2つの規則は、破る参照を加えると参照が循環し、ビルドが失敗するため、`LayerDependencyTest` には置きません。
+
+層の規則を変更した場合は、プロジェクトの参照と `LayerDependencyTest` も、同じ作業の中で更新します。
 
 ## 3. 名前空間の構成
 
@@ -106,12 +108,12 @@ Fullness.Expense
 │   ├── Transaction           トランザクションの管理の実装
 │   └── Initializer           起動の際の初期化（サンプルの社員の登録）
 ├── Presentation              プレゼンテーション層（段階5）
-│   ├── Controller            申請 API の要求を受け取るクラス
+│   ├── Controller            申請 API の要求を受け取るクラスと、OpenAPI の説明
 │   ├── Request               要求の本文
 │   ├── Response              応答の本文
 │   ├── Adapter               要求の本文から Command への変換と、Result から応答の本文への変換を担当する Adapter
-│   ├── Value                 要求と応答の本文で使用する列挙
-│   └── Handler               例外を失敗の応答に変換するクラス
+│   ├── Value                 要求と応答の本文で使用する列挙と、その表記を変換するクラス
+│   └── Handler               例外と入力の形式の誤りを、失敗の応答に変換するクラス
 ├── Host                      起動と設定
 │   └── Config                依存性の注入の設定
 └── Shared                    層に属さない共通のプロジェクト
