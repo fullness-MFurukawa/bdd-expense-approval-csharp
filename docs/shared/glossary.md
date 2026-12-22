@@ -235,6 +235,7 @@
 | 前提 | 承認の記録は {承認の記録} である | `ApprovedRolesAre` | `ExpenseClaimTestSteps` |
 | 前提 | 経費申請の状態は {状態} である | `ClaimStatusIs` | `ExpenseClaimTestSteps` |
 | 前提 | 経費申請の内容は {金額} の {種別} である | `ClaimContentIs` | `ExpenseClaimTestSteps` |
+| 前提 | 経費申請の内容は、次のとおりである: | `ClaimContentIsAsFollows` | `ExpenseClaimTestSteps` |
 | 前提 | 承認ルートの決定の結果は {承認ルート} である | `DecidedApprovalRouteIs` | `ExpenseClaimTestSteps` |
 | 前提 | 申請の検証は{受け付けない理由}ため受け付けない | `SubmissionPolicyRejectsBecause` | `ExpenseClaimTestSteps` |
 | 前提 | 申請者が {金額} の {種別} で再申請した | `ApplicantResubmitted` | `ExpenseClaimTestSteps` |
@@ -255,6 +256,7 @@
 | ならば | 承認の記録は {承認の記録} のままである | `ApprovedRolesRemain` | `ExpenseClaimTestSteps` |
 | ならば | 経費申請の内容は {金額} の {種別} になる | `ClaimContentBecomes` | `ExpenseClaimTestSteps` |
 | ならば | 経費申請の内容は {金額} の {種別} のままである | `ClaimContentRemains` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請の内容は、次のとおりになる: | `ClaimContentBecomesAsFollows` | `ExpenseClaimTestSteps` |
 | ならば | 承認は受け付けられない | `ApprovalIsNotAllowed` | `ExpenseClaimTestSteps`、`ApproveExpenseClaimInteractorTestSteps` |
 | ならば | 差戻しは受け付けられない | `SendBackIsNotAllowed` | `ExpenseClaimTestSteps`、`SendBackExpenseClaimInteractorTestSteps` |
 | ならば | 再申請は受け付けられない | `ResubmissionIsNotAllowed` | `ExpenseClaimTestSteps`、`ResubmitExpenseClaimInteractorTestSteps` |
@@ -329,6 +331,7 @@
 | もし | 上長が登録されていない経費申請を差し戻す | `SendsBackUnregisteredClaim` | `SendBackExpenseClaimInteractorTestSteps` |
 | ならば | 差戻しは受け付けられる | `SendBackIsAccepted` | `SendBackExpenseClaimInteractorTestSteps` |
 | もし | 申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で再申請する | `ApplicantResubmitsWithDetails` | `ResubmitExpenseClaimInteractorTestSteps` |
+| もし | 申請者が次の内容で再申請する: | `ApplicantResubmitsWithContent` | `ExpenseClaimTestSteps`、`ResubmitExpenseClaimInteractorTestSteps` |
 | もし | 登録されていない社員が {金額} の {種別} で再申請する | `UnregisteredEmployeeResubmits` | `ResubmitExpenseClaimInteractorTestSteps` |
 | もし | 申請者が登録されていない経費申請を再申請する | `ResubmitsUnregisteredClaim` | `ResubmitExpenseClaimInteractorTestSteps` |
 | ならば | 再申請は受け付けられる | `ResubmissionIsAccepted` | `ResubmitExpenseClaimInteractorTestSteps` |
@@ -345,6 +348,7 @@
 | もし | 登録されていない社員が経費申請を精算する | `UnregisteredEmployeeSettles` | `SettleExpenseClaimInteractorTestSteps` |
 | もし | 経理が登録されていない経費申請を精算する | `SettlesUnregisteredClaim` | `SettleExpenseClaimInteractorTestSteps` |
 | ならば | 精算は受け付けられる | `SettlementIsAccepted` | `SettleExpenseClaimInteractorTestSteps` |
+| もし | 申請者が次の内容で申請する: | `ApplicantSubmitsWithContent` | `ExpenseClaimTestSteps` |
 
 ### パラメータ型
 

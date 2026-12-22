@@ -428,6 +428,7 @@ Gherkin のシナリオでは表せない要件（性能、セキュリティ、
 | フロー | .feature | シナリオ |
 |---|---|---|
 | REQ-1-B | `SubmitExpenseClaimInteractor.feature` | 申請の内容が受け付けられる値の場合、経費申請は上長の承認待ちで登録される |
+| REQ-1-B | `SubmitExpenseClaimInteractor.feature` | 領収書が不要な金額で領収書が添付されていない場合、申請は受け付けられ、申請した内容で登録される |
 | REQ-1-B | `ExpenseClaimController.feature` | 申請の内容が受け付けられる値の場合、201 と、作成された経費申請の Location と本文が返される |
 | REQ-1-A1 | `SubmitExpenseClaimInteractor.feature` | 金額が上長のみで承認できる基準額を超える場合、承認ルートに部門長が加わって登録される |
 | REQ-1-A2 | `SubmitExpenseClaimInteractor.feature` | 金額が経理の承認を必要とする基準額を超える場合、承認ルートに部門長と経理が加わって登録される |
@@ -457,6 +458,7 @@ Gherkin のシナリオでは表せない要件（性能、セキュリティ、
 | REQ-3-E1 | `ExpenseClaimController.feature` | 差戻しを受け付けない場合、409 が返される |
 | REQ-3-E2 | `SendBackExpenseClaimInteractor.feature` | 差戻しの経費申請を差し戻した場合、差戻しは受け付けられず、登録されている経費申請は変わらない |
 | REQ-4-B | `ResubmitExpenseClaimInteractor.feature` | 差戻しの経費申請を申請者が再申請した場合、それまでの承認は取り消され、上長の承認待ちで登録される |
+| REQ-4-B | `ResubmitExpenseClaimInteractor.feature` | 差戻しの経費申請の内容を修正して再申請した場合、経費申請は修正後の内容で登録される |
 | REQ-4-B | `ExpenseClaimController.feature` | 再申請を受け付けた場合、200 と、修正後の経費申請の本文が返される |
 | REQ-4-A1 | `ResubmitExpenseClaimInteractor.feature` | アウトライン「金額または種別を修正して再申請した場合、承認ルートは修正後の金額と種別から決定し直されて登録される」 |
 | REQ-4-A1 | `ExpenseClaimController.feature` | 再申請を受け付けた場合、200 と、修正後の経費申請の本文が返される |

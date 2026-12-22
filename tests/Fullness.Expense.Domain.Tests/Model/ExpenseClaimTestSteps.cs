@@ -1,5 +1,6 @@
 using Fullness.Expense.Domain.Exceptions;
 using Fullness.Expense.Domain.Service;
+using Fullness.Expense.Steps.Common;
 using Fullness.Expense.Steps.Unit;
 using Reqnroll;
 
@@ -92,6 +93,20 @@ public class ExpenseClaimTestSteps(UnitScenarioContext context)
         _claim = _factory.Create(SnapshotOf(_claim) with { Amount = amount, Type = type });
     }
 
+    [Given("経費申請の内容は、次のとおりである:")]
+    public void ClaimContentIsAsFollows(DataTable table)
+    {
+        var items = StepValueConverter.ToItems(table);
+        _claim = _factory.Create(SnapshotOf(_claim) with
+        {
+            Type = StepValueConverter.ToExpenseType(items["種別"]),
+            Amount = StepValueConverter.ToMoney(items["金額"]),
+            IncurredOn = StepValueConverter.ToDate(items["発生日"]),
+            Description = items["摘要"],
+            ReceiptAttached = StepValueConverter.ToReceiptAttached(items["領収書"]),
+        });
+    }
+
     [Given("承認ルートの決定の結果は {承認ルート} である")]
     public void DecidedApprovalRouteIs(ApprovalRoute approvalRoute)
     {
@@ -129,17 +144,19 @@ public class ExpenseClaimTestSteps(UnitScenarioContext context)
     [When("申請者が {金額} の {種別} を申請する")]
     public void ApplicantSubmits(Money amount, ExpenseType type)
     {
-        try
-        {
-            _claim = ExpenseClaim.Submit(
-                ApplicantId, type, amount, IncurredOn, Description, ReceiptAttached, SubmittedOn,
-                _submissionPolicy, _approvalRoutePolicy);
-            context.ApprovalRoute = _claim.ApprovalRoute;
-        }
-        catch (ClaimRejectedException e)
-        {
-            context.ClaimRejected = e;
-        }
+        Submit(type, amount, IncurredOn, Description, ReceiptAttached);
+    }
+
+    [When("申請者が次の内容で申請する:")]
+    public void ApplicantSubmitsWithContent(DataTable table)
+    {
+        var items = StepValueConverter.ToItems(table);
+        Submit(
+            StepValueConverter.ToExpenseType(items["種別"]),
+            StepValueConverter.ToMoney(items["金額"]),
+            StepValueConverter.ToDate(items["発生日"]),
+            items["摘要"],
+            StepValueConverter.ToReceiptAttached(items["領収書"]));
     }
 
     [When("{役割}が経費申請を承認する")]
@@ -157,13 +174,26 @@ public class ExpenseClaimTestSteps(UnitScenarioContext context)
     [When("申請者が {金額} の {種別} で再申請する")]
     public void ApplicantResubmits(Money amount, ExpenseType type)
     {
-        Resubmit(ApplicantId, amount, type);
+        Resubmit(ApplicantId, type, amount, IncurredOn, Description, ReceiptAttached);
+    }
+
+    [When("申請者が次の内容で再申請する:")]
+    public void ApplicantResubmitsWithContent(DataTable table)
+    {
+        var items = StepValueConverter.ToItems(table);
+        Resubmit(
+            ApplicantId,
+            StepValueConverter.ToExpenseType(items["種別"]),
+            StepValueConverter.ToMoney(items["金額"]),
+            StepValueConverter.ToDate(items["発生日"]),
+            items["摘要"],
+            StepValueConverter.ToReceiptAttached(items["領収書"]));
     }
 
     [When("申請者でない社員が {金額} の {種別} で再申請する")]
     public void NonApplicantResubmits(Money amount, ExpenseType type)
     {
-        Resubmit(OtherEmployeeId, amount, type);
+        Resubmit(OtherEmployeeId, type, amount, IncurredOn, Description, ReceiptAttached);
     }
 
     [When("申請者が経費申請を取り下げる")]
@@ -234,6 +264,17 @@ public class ExpenseClaimTestSteps(UnitScenarioContext context)
         AssertContent(amount, type);
     }
 
+    [Then("経費申請の内容は、次のとおりになる:")]
+    public void ClaimContentBecomesAsFollows(DataTable table)
+    {
+        var items = StepValueConverter.ToItems(table);
+        Assert.AreEqual(StepValueConverter.ToExpenseType(items["種別"]), _claim.Type);
+        Assert.AreEqual(StepValueConverter.ToMoney(items["金額"]), _claim.Amount);
+        Assert.AreEqual(StepValueConverter.ToDate(items["発生日"]), _claim.IncurredOn);
+        Assert.AreEqual(items["摘要"], _claim.Description);
+        Assert.AreEqual(StepValueConverter.ToReceiptAttached(items["領収書"]), _claim.ReceiptAttached);
+    }
+
     [Then("承認は受け付けられない")]
     public void ApprovalIsNotAllowed()
     {
@@ -291,12 +332,30 @@ public class ExpenseClaimTestSteps(UnitScenarioContext context)
     private static IReadOnlyList<ApproverRole> ApprovedRolesConsistentWith(ClaimStatus status) =>
         status is ClaimStatus.Approved or ClaimStatus.Settled ? DefaultApprovalRoute.Roles : [];
 
-    private void Resubmit(EmployeeId operatorId, Money amount, ExpenseType type)
+    private void Submit(
+        ExpenseType type, Money amount, DateOnly incurredOn, string description, bool receiptAttached)
+    {
+        try
+        {
+            _claim = ExpenseClaim.Submit(
+                ApplicantId, type, amount, incurredOn, description, receiptAttached, SubmittedOn,
+                _submissionPolicy, _approvalRoutePolicy);
+            context.ApprovalRoute = _claim.ApprovalRoute;
+        }
+        catch (ClaimRejectedException e)
+        {
+            context.ClaimRejected = e;
+        }
+    }
+
+    private void Resubmit(
+        EmployeeId operatorId, ExpenseType type, Money amount, DateOnly incurredOn, string description,
+        bool receiptAttached)
     {
         try
         {
             _claim.Resubmit(
-                operatorId, type, amount, IncurredOn, Description, ReceiptAttached, SubmittedOn,
+                operatorId, type, amount, incurredOn, description, receiptAttached, SubmittedOn,
                 _submissionPolicy, _approvalRoutePolicy);
             context.ApprovalRoute = _claim.ApprovalRoute;
         }

@@ -40,6 +40,18 @@ public class ResubmitExpenseClaimInteractorTestSteps(
     public void ApplicantResubmitsWithDetails(DateOnly incurredOn, Money amount, bool receiptAttached) =>
         Resubmit(context.ClaimId!, InteractorCommonSteps.ApplicantId, ContentOf(incurredOn, amount, receiptAttached));
 
+    [When("申請者が次の内容で再申請する:")]
+    public void ApplicantResubmitsWithContent(DataTable table)
+    {
+        var items = StepValueConverter.ToItems(table);
+        Resubmit(context.ClaimId!, InteractorCommonSteps.ApplicantId, new ClaimContent(
+            StepValueConverter.ToExpenseType(items["種別"]).ToString(),
+            StepValueConverter.ToMoney(items["金額"]).Value,
+            StepValueConverter.ToDate(items["発生日"]),
+            items["摘要"],
+            StepValueConverter.ToReceiptAttached(items["領収書"])));
+    }
+
     [When("申請者でない社員が {金額} の {種別} で再申請する")]
     public void NonApplicantResubmits(Money amount, ExpenseType type) =>
         Resubmit(context.ClaimId!, NonApplicantId, ContentOf(amount, type));
