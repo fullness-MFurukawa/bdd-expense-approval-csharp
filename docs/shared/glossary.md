@@ -132,6 +132,7 @@
 | — | `UnitScenarioContext` | 単体テストのステップ定義のクラスの間で共有する、シナリオごとの状態（`Fullness.Expense.Steps.Unit`）。実装のために設けた。対応する用語はない。CS-028 |
 | — | `ParameterTypes` | ステップ文のパラメータ型（`Fullness.Expense.Steps.Common`）。実装のために設けた。対応する用語はない。 |
 | — | `StepValueConverter` | ステップ文と表の値を、ドメインの値に変換する（`Fullness.Expense.Steps.Common`）。`static` のメソッドだけを持つ。実装のために設けた。対応する用語はない。 |
+| — | `ApprovalRouteEqualityTest` | MSTest のテスト（`Fullness.Expense.Domain.Model`）。検証の内容は `testing.md`「6. MSTest のテスト」に従う。実装のために設けた。対応する用語はない。CS-031 |
 
 ステップ文とメソッド名の対応は、次のとおりです。同じステップ文には、定義するクラスが異なっても、同じメソッド名を使用します。
 

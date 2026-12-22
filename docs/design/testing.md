@@ -31,6 +31,7 @@
 | プロジェクト | 名前空間 | クラス |
 |---|---|---|
 | `Fullness.Expense.Domain.Tests` | `Fullness.Expense.Domain.Model` | `ExpenseClaimTestSteps`、`ApprovalRouteTestSteps`、`RejectionReasonTestSteps` |
+| | `Fullness.Expense.Domain.Model` | `ApprovalRouteEqualityTest`（MSTest のテスト。「6. MSTest のテスト」） |
 | | `Fullness.Expense.Domain.Service` | `ApprovalRoutePolicyTestSteps`、`SubmissionPolicyTestSteps`、`ApproverRoleResolverTestSteps` |
 | | `Fullness.Expense.Steps.Unit` | `CommonSteps`、`UnitScenarioContext`（単体テストだけで使用する） |
 | `Fullness.Expense.Tests.Common` | `Fullness.Expense.Steps.Common` | `ParameterTypes`、`StepValueConverter`（単体テストと結合テストで共通に使用する） |
@@ -120,10 +121,11 @@
 
 ## 6. MSTest のテスト
 
-シナリオで扱わない次の検証は、MSTest のテストで行います。ドメイン層には、該当する検証はありません。テストのクラスの名前は、それぞれの段階で定めます。
+シナリオで扱わない次の検証は、MSTest のテストで行います。テストのクラスは、対象のクラスと同じ名前空間に置き、`<対象のクラス><検証の内容>Test` とします（CS-031）。段階3以降のテストのクラスの名前は、それぞれの段階で定めます。
 
 | 検証 | 段階 | シナリオにしない理由 |
 |---|---|---|
+| 承認ルートの等価性（`ApprovalRouteEqualityTest`） | 2 | C# の `record` の仕様に対応するために定義した等価性の検証であり（CS-027）、業務の振る舞いではない。異なる承認ルートを等しくないと判定することは、シナリオでは検証されない。 |
 | 例外の変換 | 3、4 | データベースへのアクセスの失敗やデータの不整合は、業務の振る舞いではなく、シナリオの前提として作成できない。 |
 | 500 の応答 | 5 | 発生させるには、例外を差し込む必要がある。業務の振る舞いではない。 |
 | OpenAPI の仕様 | 5 | 生成された仕様の内容の検証であり、業務の振る舞いではない。 |
