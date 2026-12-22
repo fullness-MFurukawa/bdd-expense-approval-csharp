@@ -36,7 +36,9 @@
 | | `Fullness.Expense.Steps.Unit` | `CommonSteps`、`UnitScenarioContext`（単体テストだけで使用する） |
 | `Fullness.Expense.Infrastructure.Tests` | `Fullness.Expense.Infrastructure.Repository` | `EfExpenseClaimRepositoryTestSteps`、`EfEmployeeRepositoryTestSteps`、`RepositoryTestConfiguration` |
 | | `Fullness.Expense.Infrastructure.Repository` | `EfExpenseClaimRepositoryExceptionTest`、`EfEmployeeRepositoryExceptionTest`（MSTest のテスト。「6. MSTest のテスト」） |
+| | `Fullness.Expense.Infrastructure.Transaction` | `EfTransactionManagerRollbackTest`（MSTest のテスト。「6. MSTest のテスト」） |
 | `Fullness.Expense.Application.Tests` | `Fullness.Expense.Application.Interactor` | 7つのインタラクターの `TestSteps`、`InteractorCommonSteps`、`InteractorScenarioContext`、`InteractorTestConfiguration` |
+| | `Fullness.Expense.Application.Interactor` | `OperatorRoleFinderExceptionTest`（MSTest のテスト。「6. MSTest のテスト」） |
 | `Fullness.Expense.Tests.Common` | `Fullness.Expense.Steps.Common` | `ParameterTypes`、`StepValueConverter`（単体テストと結合テストで共通に使用する）、`TestClock`（結合テストで使用する） |
 
 ## 2. 層ごとのテストの水準
@@ -152,13 +154,14 @@
 
 ## 6. MSTest のテスト
 
-シナリオで扱わない次の検証は、MSTest のテストで行います。テストのクラスは、対象のクラスと同じ名前空間に置き、`<対象のクラス><検証の内容>Test` とします（CS-031）。段階4以降のテストのクラスの名前は、それぞれの段階で定めます。
+シナリオで扱わない次の検証は、MSTest のテストで行います。テストのクラスは、対象のクラスと同じ名前空間に置き、`<対象のクラス><検証の内容>Test` とします（CS-031）。段階5のテストのクラスの名前は、段階5で定めます。
 
 | 検証 | 段階 | シナリオにしない理由 |
 |---|---|---|
 | 承認ルートの等価性（`ApprovalRouteEqualityTest`） | 2 | C# の `record` の仕様に対応するために定義した等価性の検証であり（CS-027）、業務の振る舞いではない。異なる承認ルートを等しくないと判定することは、シナリオでは検証されない。 |
 | データベースへのアクセスの例外の変換（`EfExpenseClaimRepositoryExceptionTest`、`EfEmployeeRepositoryExceptionTest`） | 3 | データベースへのアクセスの失敗は、業務の振る舞いではなく、シナリオの前提として作成できない。 |
-| データの不整合の、システムの内部のエラーへの変換 | 4 | データの不整合は、業務の振る舞いではなく、シナリオの前提として作成できない。 |
+| 保存した後に例外が発生した場合の、変更の取り消し（`EfTransactionManagerRollbackTest`） | 4 | 保存の後に発生する例外は、業務の振る舞いではなく、シナリオの前提として作成できない。 |
+| データの不整合の、システムの内部のエラーへの変換（`OperatorRoleFinderExceptionTest`） | 4 | データの不整合は、業務の振る舞いではなく、シナリオの前提として作成できない。 |
 | 500 の応答 | 5 | 発生させるには、例外を差し込む必要がある。業務の振る舞いではない。 |
 | OpenAPI の仕様 | 5 | 生成された仕様の内容の検証であり、業務の振る舞いではない。 |
 | 層の依存 | 5 | ソースコードの構造の検証であり、業務の振る舞いではない。 |
@@ -173,6 +176,14 @@
 | `Save` | データベースへの反映の失敗 | `INSERT` を中断するトリガーを作成する | `DbUpdateException` |
 | `Save` | 保存済みの内容の取得の失敗 | 表を削除する | `DbException` |
 | `FindById` | 取得の失敗 | 表を削除する | `DbException` |
+
+### 変更の取り消し
+
+`EfTransactionManager` の `Execute` で、社員を保存した後に例外を送出し、例外がそのまま送出されることと、社員が登録されていないことを確かめます。インタラクターごとの使用漏れは検証しません（CS-045）。
+
+### データの不整合
+
+`OperatorRoleFinder` の `Find` で、操作する社員だけを登録し、申請者が登録されていない経費申請の役割を取得すると、`InternalException` が送出されることを確かめます。モックは使用しません（CS-051）。
 
 ## 7. ステップ定義を作成した際の確認
 
