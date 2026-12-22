@@ -35,6 +35,7 @@
 | | `Fullness.Expense.Domain.Service` | `ApprovalRoutePolicyTestSteps`、`SubmissionPolicyTestSteps`、`ApproverRoleResolverTestSteps` |
 | | `Fullness.Expense.Steps.Unit` | `CommonSteps`、`UnitScenarioContext`（単体テストだけで使用する） |
 | `Fullness.Expense.Infrastructure.Tests` | `Fullness.Expense.Infrastructure.Repository` | `EfExpenseClaimRepositoryTestSteps`、`EfEmployeeRepositoryTestSteps`、`RepositoryTestConfiguration` |
+| | `Fullness.Expense.Infrastructure.Repository` | `EfExpenseClaimRepositoryExceptionTest`、`EfEmployeeRepositoryExceptionTest`（MSTest のテスト。「6. MSTest のテスト」） |
 | `Fullness.Expense.Tests.Common` | `Fullness.Expense.Steps.Common` | `ParameterTypes`、`StepValueConverter`（単体テストと結合テストで共通に使用する） |
 
 ## 2. 層ごとのテストの水準
@@ -135,16 +136,27 @@
 
 ## 6. MSTest のテスト
 
-シナリオで扱わない次の検証は、MSTest のテストで行います。テストのクラスは、対象のクラスと同じ名前空間に置き、`<対象のクラス><検証の内容>Test` とします（CS-031）。段階3以降のテストのクラスの名前は、それぞれの段階で定めます。
+シナリオで扱わない次の検証は、MSTest のテストで行います。テストのクラスは、対象のクラスと同じ名前空間に置き、`<対象のクラス><検証の内容>Test` とします（CS-031）。段階4以降のテストのクラスの名前は、それぞれの段階で定めます。
 
 | 検証 | 段階 | シナリオにしない理由 |
 |---|---|---|
 | 承認ルートの等価性（`ApprovalRouteEqualityTest`） | 2 | C# の `record` の仕様に対応するために定義した等価性の検証であり（CS-027）、業務の振る舞いではない。異なる承認ルートを等しくないと判定することは、シナリオでは検証されない。 |
-| 例外の変換 | 3、4 | データベースへのアクセスの失敗やデータの不整合は、業務の振る舞いではなく、シナリオの前提として作成できない。 |
+| データベースへのアクセスの例外の変換（`EfExpenseClaimRepositoryExceptionTest`、`EfEmployeeRepositoryExceptionTest`） | 3 | データベースへのアクセスの失敗は、業務の振る舞いではなく、シナリオの前提として作成できない。 |
+| データの不整合の、システムの内部のエラーへの変換 | 4 | データの不整合は、業務の振る舞いではなく、シナリオの前提として作成できない。 |
 | 500 の応答 | 5 | 発生させるには、例外を差し込む必要がある。業務の振る舞いではない。 |
 | OpenAPI の仕様 | 5 | 生成された仕様の内容の検証であり、業務の振る舞いではない。 |
 | 層の依存 | 5 | ソースコードの構造の検証であり、業務の振る舞いではない。 |
 | 列挙の値の一致 | 5 | プレゼンテーション層とドメイン層の列挙の値が、名前と順序ともに一致することの検証であり、業務の振る舞いではない。 |
+
+### データベースへのアクセスの例外の変換
+
+リポジトリの実装ごとに、次の3件を検証します。いずれも、`InternalException` が送出されることと、原因の例外を保持していることを確かめます。モックは使用せず、実物の SQLite で失敗を発生させます（CS-039）。
+
+| 処理 | 発生させる失敗 | 発生させる方法 | 原因の例外 |
+|---|---|---|---|
+| `Save` | データベースへの反映の失敗 | `INSERT` を中断するトリガーを作成する | `DbUpdateException` |
+| `Save` | 保存済みの内容の取得の失敗 | 表を削除する | `DbException` |
+| `FindById` | 取得の失敗 | 表を削除する | `DbException` |
 
 ## 7. ステップ定義を作成した際の確認
 
