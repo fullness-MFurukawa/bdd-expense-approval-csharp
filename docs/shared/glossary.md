@@ -6,7 +6,7 @@
 
 「ユビキタス言語」の列には、ユビキタス言語の用語を記述します。この列の「—」は、実装のために設けた名前で、対応する用語がないことを表します。「C#」の列には、このプロジェクトでの実装名を記述します。「備考」の列には、実装に関する事項（型の扱い、処理の委譲、対応するフローなど）だけを記述します。
 
-現在は、ドメイン層と、ドメイン層の単体テストで使用する名前を記述しています。ほかの層の名前は、それぞれの段階で追記します。
+現在は、ドメイン層、インフラストラクチャ層、層に属さない共通のプロジェクト、設定と、ドメイン層とインフラストラクチャ層のテストで使用する名前を記述しています。ほかの層の名前は、それぞれの段階で追記します。
 
 ## ドメインモデル
 
@@ -120,6 +120,43 @@
 |---|---|---|
 | 申請を受け付けない | `ClaimRejectedException` | 受け付けない理由（`RejectionReason`）を保持する。 |
 | 操作を受け付けない | `OperationNotAllowedException` | 文面は保持しない。 |
+| — | `InternalException` | システムの内部のエラー（データベースへのアクセスの失敗、データの不整合）。層に属さない共通のプロジェクト（`Shared.Exceptions`）に置く。業務上の失敗とは区別する。原因の例外を保持する。実装のために設けた。対応する用語はない。CS-038 |
+
+## インフラストラクチャ層
+
+インフラストラクチャ層（`Fullness.Expense.Infrastructure`）のクラスは、Adapter を `Adapter` に、Entity Framework Core 用のクラスを `Entity` に、`ExpenseDbContext` とリポジトリの実装を `Repository` に、`SampleEmployeeLoader` を `Initializer` に配置します。
+
+| ユビキタス言語 | C# | 備考 |
+|---|---|---|
+| — | `ExpenseClaimEntityAdapter` | `ExpenseClaim` と `ExpenseClaimEntity` を相互に変換する。`IBidirectionalAdapter` を実装する。復元は、`ExpenseClaimSnapshot` を作成し、Factory（`Create`）で行う。Factory はインターフェイスの型で受け取る。実装のために設けた。対応する用語はない。 |
+| — | `EmployeeEntityAdapter` | `Employee` と `EmployeeEntity` を相互に変換する。`IBidirectionalAdapter` を実装する。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimEntity` | 経費申請を保存する Entity Framework Core 用のクラス。値の保持だけを担当する。実装のために設けた。対応する用語はない。 |
+| — | `ApproverRoleEntity` | 承認ルートと承認の記録の1件を保存する Entity Framework Core 用のクラス。順序（`OrderIndex`）と、承認者の役割（`Role`）を保持する。値の保持だけを担当する。実装のために設けた。対応する用語はない。CS-034 |
+| — | `EmployeeEntity` | 社員を保存する Entity Framework Core 用のクラス。値の保持だけを担当する。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseDbContext` | Entity Framework Core 用のクラスと、表の対応づけを定める。経費申請（`ExpenseClaims`）と社員（`Employees`）を扱う。実装のために設けた。対応する用語はない。CS-035 |
+| — | `EfExpenseClaimRepository` | `IExpenseClaimRepository` の実装。実装のために設けた。対応する用語はない。CS-012 |
+| — | `EfEmployeeRepository` | `IEmployeeRepository` の実装。実装のために設けた。対応する用語はない。CS-012 |
+| — | `SampleEmployeeLoader` | 起動の際に、サンプルの社員を登録する（`Load`）。実装のために設けた。対応する用語はない。CS-041 |
+
+`ExpenseClaimEntity` と `EmployeeEntity` の項目は、`ExpenseClaim` と `Employee` の属性と同じ名前とします。
+
+## 層に属さない共通のプロジェクト
+
+層に属さない共通のプロジェクト（`Fullness.Expense.Shared`）のうち、変換のインターフェイスを `Adapter` に配置します。`InternalException` は「例外」に記述します。
+
+| ユビキタス言語 | C# | 備考 |
+|---|---|---|
+| — | `IAdapter` | 変換元 `S` を変換先 `T` に変換するインターフェイス（`Convert`）。各層の Adapter が実装する。実装のために設けた。対応する用語はない。CS-005、CS-011 |
+| — | `IBidirectionalAdapter` | `IAdapter` を継承し、変換先 `T` から変換元 `S` を復元する（`Restore`）インターフェイス。実装のために設けた。対応する用語はない。CS-005、CS-011 |
+
+## 設定
+
+設定用のクラスは、`Fullness.Expense.Host.Config` に配置します。いずれも、依存性の注入への登録を行う `static` のクラスとします。
+
+| ユビキタス言語 | C# | 備考 |
+|---|---|---|
+| — | `DomainFactoryConfiguration` | `[DomainFactory]` が付いたクラスを登録する（`AddDomainFactories`）。実装のために設けた。対応する用語はない。CS-023 |
+| — | `InfrastructureConfiguration` | データベースの接続、`ExpenseDbContext`、Adapter、リポジトリの実装を登録する（`AddInfrastructure`）。実装のために設けた。対応する用語はない。CS-037 |
 
 ## ステップ定義
 
@@ -132,8 +169,10 @@
 | — | `UnitScenarioContext` | 単体テストのステップ定義のクラスの間で共有する、シナリオごとの状態（`Fullness.Expense.Steps.Unit`）。実装のために設けた。対応する用語はない。CS-028 |
 | — | `SubmissionPolicyStub`、`ApprovalRoutePolicyStub` | `SubmissionPolicy` と `ApprovalRoutePolicy` のテストダブル。前提で与えた結果を返す。`ExpenseClaimTestSteps` の中の `private` なクラスとする。実装のために設けた。対応する用語はない。CS-024 |
 | — | `ParameterTypes` | ステップ文のパラメータ型（`Fullness.Expense.Steps.Common`）。実装のために設けた。対応する用語はない。 |
-| — | `StepValueConverter` | ステップ文と表の値を、ドメインの値に変換する（`Fullness.Expense.Steps.Common`）。`static` のメソッドだけを持つ。実装のために設けた。対応する用語はない。 |
+| — | `StepValueConverter` | ステップ文と表の値を、ドメインの値に変換する（`Fullness.Expense.Steps.Common`）。`static` のメソッドだけを持つ。項目と値を並べた表は、`ToItems` で、項目の名前と値の対応に変換する。実装のために設けた。対応する用語はない。 |
+| — | `RepositoryTestConfiguration` | リポジトリの実装の結合テストで、依存性の注入とメモリ上の SQLite を、シナリオごとに構築する（`Fullness.Expense.Infrastructure.Repository`）。リポジトリの処理を、呼び出すごとに別のスコープで実行する（`Execute`）。実装のために設けた。対応する用語はない。CS-040 |
 | — | `ApprovalRouteEqualityTest` | MSTest のテスト（`Fullness.Expense.Domain.Model`）。検証の内容は `testing.md`「6. MSTest のテスト」に従う。実装のために設けた。対応する用語はない。CS-031 |
+| — | `EfExpenseClaimRepositoryExceptionTest`、`EfEmployeeRepositoryExceptionTest` | MSTest のテスト（`Fullness.Expense.Infrastructure.Repository`）。データベースへのアクセスの例外の変換を検証する。検証の内容は `testing.md`「6. MSTest のテスト」に従う。実装のために設けた。対応する用語はない。CS-039 |
 
 ステップ文とメソッド名の対応は、次のとおりです。同じステップ文には、定義するクラスが異なっても、同じメソッド名を使用します。
 
@@ -192,6 +231,26 @@
 | もし | 役割を判定する | `ResolvesRole` | `ApproverRoleResolverTestSteps` |
 | ならば | 役割は{役割}になる | `RoleIs` | `ApproverRoleResolverTestSteps` |
 | ならば | 役割なしになる | `RoleIsNone` | `ApproverRoleResolverTestSteps` |
+| 前提 | 次の経費申請を保存した | `ClaimWasSaved` | `EfExpenseClaimRepositoryTestSteps` |
+| もし | 次の経費申請を保存する | `SavesClaim` | `EfExpenseClaimRepositoryTestSteps` |
+| もし | 保存した経費申請を、次の内容に変更して保存する | `SavesChangedClaim` | `EfExpenseClaimRepositoryTestSteps` |
+| もし | 保存した経費申請の識別子で、経費申請を取得する | `FindsSavedClaim` | `EfExpenseClaimRepositoryTestSteps` |
+| もし | 最初に保存した経費申請の識別子で、経費申請を取得する | `FindsFirstSavedClaim` | `EfExpenseClaimRepositoryTestSteps` |
+| もし | 保存していない識別子で、経費申請を取得する | `FindsUnsavedClaim` | `EfExpenseClaimRepositoryTestSteps` |
+| ならば | 取得した経費申請は、保存した経費申請と同じ内容である | `RetrievedClaimIsSameAsSaved` | `EfExpenseClaimRepositoryTestSteps` |
+| ならば | 取得した経費申請は、変更後の経費申請と同じ内容である | `RetrievedClaimIsSameAsChanged` | `EfExpenseClaimRepositoryTestSteps` |
+| ならば | 取得した経費申請は、最初に保存した経費申請と同じ内容である | `RetrievedClaimIsSameAsFirstSaved` | `EfExpenseClaimRepositoryTestSteps` |
+| ならば | 経費申請は取得できない | `ClaimIsNotFound` | `EfExpenseClaimRepositoryTestSteps` |
+| 前提 | 次の社員を保存した | `EmployeeWasSaved` | `EfEmployeeRepositoryTestSteps` |
+| もし | 次の社員を保存する | `SavesEmployee` | `EfEmployeeRepositoryTestSteps` |
+| もし | 保存した社員を、次の内容に変更して保存する | `SavesChangedEmployee` | `EfEmployeeRepositoryTestSteps` |
+| もし | 保存した社員の識別子で、社員を取得する | `FindsSavedEmployee` | `EfEmployeeRepositoryTestSteps` |
+| もし | 最初に保存した社員の識別子で、社員を取得する | `FindsFirstSavedEmployee` | `EfEmployeeRepositoryTestSteps` |
+| もし | 保存していない識別子で、社員を取得する | `FindsUnsavedEmployee` | `EfEmployeeRepositoryTestSteps` |
+| ならば | 取得した社員は、保存した社員と同じ内容である | `RetrievedEmployeeIsSameAsSaved` | `EfEmployeeRepositoryTestSteps` |
+| ならば | 取得した社員は、変更後の社員と同じ内容である | `RetrievedEmployeeIsSameAsChanged` | `EfEmployeeRepositoryTestSteps` |
+| ならば | 取得した社員は、最初に保存した社員と同じ内容である | `RetrievedEmployeeIsSameAsFirstSaved` | `EfEmployeeRepositoryTestSteps` |
+| ならば | 社員は取得できない | `EmployeeIsNotFound` | `EfEmployeeRepositoryTestSteps` |
 
 ### パラメータ型
 
