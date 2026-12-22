@@ -62,4 +62,8 @@ public class ParameterTypes
     /// <summary>「」で囲んだ文面を変換する。「」の中だけを返す。</summary>
     [StepArgumentTransformation("「([^」]*)」", Name = "文面")]
     public string ToMessage(string message) => message;
+
+    /// <summary>経費申請の内容の項目の名前を取り出す。名前のまま返す。</summary>
+    [StepArgumentTransformation("(種別|金額|発生日|摘要|領収書の有無)", Name = "入力項目")]
+    public string ToInputItem(string item) => item;
 }
