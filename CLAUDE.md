@@ -2,7 +2,7 @@
 
 書籍『実践 振る舞い駆動開発』のサンプルプロジェクトの C# 版です。経費精算の承認業務を題材に、Gherkin で記述した仕様（`.feature`）を C# で実行します。
 
-この文書は、段階1（リポジトリの土台）までを反映した版です。段階が進むごとに、必要な方針を追加します。
+この文書は、段階2（ドメイン層）の設計までを反映した版です。段階が進むごとに、必要な方針を追加します。
 
 ## 守るべき事項
 
@@ -44,10 +44,10 @@ Java 版のリポジトリ（`../../Java/bdd-expense-approval`）は、参照す
 | `docs/requirements/requirements.md` | 要件定義。ユースケース記述（流れと分岐の構造）と、受け入れ基準（具体的な値で定めた規則）で記述する。 |
 | `features/<層>/<種類>/*.feature` | 実行可能な仕様。テストの対象のクラスごとに1つあり、層ごとのフォルダ（`features/domain/model/ExpenseClaim.feature` など）に配置する。 |
 | `docs/shared/ubiquitous-language.md` | ユビキタス言語。業務担当者と開発者が共有する用語と、その意味を定める。実装言語に依存しない。 |
-| `docs/shared/glossary.md`（段階2で作成） | 対訳表。ユビキタス言語の用語と、クラス名、属性名、メソッド名、列挙の値の対応を定める。 |
+| `docs/shared/glossary.md` | 対訳表。ユビキタス言語の用語と、クラス名、属性名、メソッド名、列挙の値の対応を定める。 |
 | `docs/design/architecture.md` | アーキテクチャ。層構成、依存の向き、プロジェクトと名前空間の構成を定める。 |
-| `docs/design/domain.md`（段階2で作成） | ドメイン層の設計。ドメインモデル、状態遷移、業務上の失敗の表現を定める。 |
-| `docs/design/testing.md`（段階2で作成） | テストの設計。テストの構成、層ごとのテストの水準、シナリオの書式、ステップ定義の構成を定める。 |
+| `docs/design/domain.md` | ドメイン層の設計。ドメインモデル、状態遷移、業務上の失敗の表現を定める。 |
+| `docs/design/testing.md` | テストの設計。テストの構成、層ごとのテストの水準、シナリオの書式、ステップ定義の構成を定める。 |
 | `docs/design/infrastructure.md`（段階3で作成） | インフラストラクチャ層の設計。永続化を定める。 |
 | `docs/design/application.md`（段階4で作成） | アプリケーション層の設計。ユースケースの実行の手順を定める。 |
 | `docs/design/presentation.md`（段階5で作成） | プレゼンテーション層の設計。申請 API の入出力と、失敗の応答を定める。 |
@@ -78,8 +78,11 @@ C# 版の設計判断に記録のない事項は、Java 版の設計判断に従
 
 - 層構成、依存の向き、プロジェクトと名前空間の構成は、`docs/design/architecture.md` に従う。
 - ドメイン層（`Fullness.Expense.Domain`）は、ASP.NET Core と Entity Framework Core に依存させない。ドメイン層で使用できるのは、.NET の標準ライブラリだけである。
+- ドメインモデルは、`docs/design/domain.md` に従う。
 - プロジェクトの参照は、`docs/design/architecture.md`「2. プロジェクトの構成」の表に従う。表にない参照を加えない。
 - アプリケーションの起動と、依存性の注入の設定は、`Fullness.Expense.Host` に置く。
+- ドメインサービスには `[DomainService]` を、Factory の実装には `[DomainFactory]` を付ける。依存性の注入への登録は、`Host.Config` が行う（CS-023）。
+- リポジトリの処理は、同期の処理とする（CS-026）。
 - Factory の実装は `Fullness.Expense.Domain` の中に置き、集約のコンストラクタは `internal` とする。経費申請の復元は、Factory を通す方法だけとする。
 - アプリケーション層は、ユースケースのインターフェイス（`Application.UseCase`）と、その実装であるインタラクター（`Application.Interactor`）に分ける。ユースケースのインターフェイスは、Command を受け取り、Result を返す。Command と Result の項目は標準の型とし、ドメイン層の型を使用しない。
 - 1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させる。インターフェイスの処理は `Execute` の1つだけとする。複数のインタラクターで共通の処理は、`Application.Interactor` の中の共通の部品とする。
@@ -101,31 +104,33 @@ C# 版の設計判断に記録のない事項は、Java 版の設計判断に従
 
 ### 命名
 
-- クラス名、属性名、メソッド名、列挙の値は、対訳表（`docs/shared/glossary.md`。段階2で作成）に従う。
+- クラス名、属性名、メソッド名、列挙の値は、対訳表（`docs/shared/glossary.md`）に従う。
 - 対訳表に無い名前が必要になった場合は、名前を付ける前に質問する。
 - インターフェイスの名前には `I` を付ける。メソッドの名前は、大文字で始める（CS-011）。
-- 列挙の値の名前は `PendingApproval` の形とする。申請 API では `PENDING_APPROVAL` の形に変換する（CS-013）。
+- 列挙の値の名前は `PendingApproval` の形とする。申請 API の `PENDING_APPROVAL` の形への変換は、プレゼンテーション層が行う（CS-013、CS-022）。
 - リポジトリの実装の名前は `Ef` で始める（CS-012）。
 
 ### 業務上の失敗
 
-- 業務上の失敗は、`ClaimRejectedException` と `OperationNotAllowedException` の2種類の例外で表す。使い分けは、`docs/design/domain.md`（段階2で作成）に従う。
+- 業務上の失敗は、`ClaimRejectedException` と `OperationNotAllowedException` の2種類の例外で表す。使い分けは、`docs/design/domain.md` の「3. 業務上の失敗と例外」に従う。
 - 通知する文面は、`docs/requirements/requirements.md` の受け入れ基準に記述された文面と、一字一句一致させる。文面を追加または変更しない。
 
 ### テストの構成
 
+- テストの構成は、`docs/design/testing.md` に従う。
 - テストのプロジェクトは、層ごとに分ける（`docs/design/architecture.md`「4. テストのプロジェクトの構成」）。
 - テストの対象のクラス、.feature、ステップ定義を1対1に対応させる。ステップ定義は `<対象のクラス>TestSteps` とする。テストのクラスは Reqnroll が .feature から生成するため、テストドライバは作成しない。
 - リポジトリの実装の2つのクラスは、クラスと .feature の名前を一致させる規則の例外とする（CS-012）。
-- ドメイン層は単体テストとし、協調するクラスはテストダブルに替える。リポジトリの実装、インタラクター、コントローラは結合テストとする。
+- ドメイン層は単体テストとし、協調するクラスは、継承して処理を上書きしたテストダブルに替える（CS-024）。リポジトリの実装、インタラクター、コントローラは結合テストとする。
 - 例外の変換、500 の応答、OpenAPI の仕様、層の依存、プレゼンテーション層とドメイン層の列挙の値の一致は、MSTest のテストで検証する。
 - ステップ定義を作成した際は、対象の処理に一時的に誤りを入れて、対応するシナリオが失敗することを確かめる。
 
 ### ステップ定義
 
-- ステップ定義の名前空間は、テストの対象のクラスに揃える。
+- ステップ定義の名前空間は、テストの対象のクラスに揃える。メソッド名は、対訳表の「ステップ定義」に従う。
+- 単体テストの共通ステップは `Fullness.Expense.Steps.Unit` の `CommonSteps` に、ステップ定義のクラスの間で共有する状態は `UnitScenarioContext` に置く。
 - 同じプロジェクトの中で、同じステップ文のステップ定義を重複させない。重複すると、Reqnroll の実行が失敗する（CS-017）。
-- パラメータ型と、ステップ文と表の値の変換は、`Fullness.Expense.Tests.Common` に置く。
+- パラメータ型と、ステップ文と表の値の変換は、`Fullness.Expense.Tests.Common` の `ParameterTypes` と `StepValueConverter` に置く。
 - ステップ定義には、業務の規則を記述しない。テストの対象の呼び出しと、結果の検証だけを行う。
 - シナリオに記述のない項目（発生日、摘要、領収書の有無）には、申請が受け付けられる値を与える。
 
@@ -145,9 +150,13 @@ docs/
 │   └── images/           ユースケース図の画像
 ├── design/               設計に分類される文書
 │   ├── architecture.md   アーキテクチャ
-│   └── decisions.md      設計判断の記録
+│   ├── domain.md         ドメイン層の設計
+│   ├── testing.md        テストの設計
+│   ├── decisions.md      設計判断の記録
+│   └── images/           クラス図の画像
 ├── shared/               要件定義と設計の両方で使用する文書
-│   └── ubiquitous-language.md  ユビキタス言語
+│   ├── ubiquitous-language.md  ユビキタス言語
+│   └── glossary.md       対訳表
 └── work/                 作業の進め方と記録に関する文書
     └── tasks.md          実装タスク
 features/                 .feature（Java 版と同じ内容）

@@ -8,7 +8,7 @@
 
 | 層 | 責務 | 依存してよい層 | 設計の文書 |
 |---|---|---|---|
-| ドメイン層 | 業務の判断。値オブジェクト、エンティティ、ドメインサービス。 | なし | `domain.md`（段階2で作成） |
+| ドメイン層 | 業務の判断。値オブジェクト、エンティティ、ドメインサービス。 | なし | `domain.md` |
 | アプリケーション層 | ユースケースの実行。ドメイン層の呼び出しの順序を制御する。操作する社員の役割の判定を呼び出し、トランザクションを管理する。 | ドメイン層 | `application.md`（段階4で作成） |
 | インフラストラクチャ層 | 永続化、外部との接続。 | ドメイン層、アプリケーション層 | `infrastructure.md`（段階3で作成） |
 | プレゼンテーション層 | API の入出力。HTTP の要求と応答の変換、失敗の応答への変換。 | アプリケーション層、ドメイン層（例外だけ） | `presentation.md`（段階5で作成） |
@@ -32,11 +32,11 @@ Shared は層ではなく、どの層にも属さない共通のプロジェク�
 
 ### 起動と設定（Host）
 
-アプリケーションの起動と、依存性の注入の設定は、`Fullness.Expense.Host` に置きます（CS-009）。Java 版の起動クラスと `config` に対応します。Host は、すべての層を参照できる唯一のプロジェクトです。Host を参照する `src/` のプロジェクトは設けません。
+アプリケーションの起動と、依存性の注入の設定は、`Fullness.Expense.Host` に置きます（CS-009）。Java 版の起動クラスと `config` に対応します。ドメイン層の `[DomainService]` と `[DomainFactory]` が付いたクラスは、属性をもとに `Host.Config` が登録します（CS-023）。Host は、すべての層を参照できる唯一のプロジェクトです。Host を参照する `src/` のプロジェクトは設けません。
 
 ### 集約の組み立て（Factory）
 
-Factory の実装は、Domain のプロジェクトの中に置きます。経費申請（`ExpenseClaim`）のコンストラクタは `internal` とします（CS-006）。
+Factory の実装（`ExpenseClaimFactory`）は、Domain のプロジェクトの中に置きます。経費申請（`ExpenseClaim`）のコンストラクタは `internal` とします（CS-006）。
 
 ## 2. プロジェクトの構成
 
@@ -70,7 +70,7 @@ Factory の実装は、Domain のプロジェクトの中に置きます。経�
 | プレゼンテーション層以外のクラスは、OpenAPI の属性に依存しない | `LayerDependencyTest` |
 | Shared は、.NET の標準ライブラリと Shared 自身だけに依存する | プロジェクトの参照（層）、`LayerDependencyTest`（外部のライブラリ） |
 | Shared の Adapter のインターフェイスを実装するクラスは、各層の `Adapter` の名前空間に置く | `LayerDependencyTest` |
-| `ExpenseClaim` のコンストラクタを呼び出すのは、`ExpenseClaim` と、Factory の実装だけである | `LayerDependencyTest` |
+| `ExpenseClaim` のコンストラクタを呼び出すのは、`ExpenseClaim` と `ExpenseClaimFactory` だけである | `LayerDependencyTest` |
 
 `internal` のコンストラクタは、Domain のプロジェクトのすべてのクラスから呼び出せます。そのため、最後の規則は `LayerDependencyTest` で検証します。
 
@@ -84,8 +84,8 @@ Java 版のパッケージ `jp.co.fullness.expense` に、名前空間 `Fullness
 Fullness.Expense
 ├── Domain                    ドメイン層（段階2）
 │   ├── Model                 エンティティ、値オブジェクト、Factory の実装と組み立ての元になる値
-│   ├── Service               ドメインサービス
-│   ├── Factory               Factory のインターフェイス
+│   ├── Service               ドメインサービスと、[DomainService]
+│   ├── Factory               Factory のインターフェイスと、[DomainFactory]
 │   ├── Repository            リポジトリのインターフェイス
 │   └── Exceptions            業務上の失敗を表す例外
 ├── Application               アプリケーション層（段階4）
@@ -116,7 +116,7 @@ Fullness.Expense
 
 ## 4. テストのプロジェクトの構成
 
-テストのプロジェクトは、層ごとに分けます（CS-017）。テストの設計の詳細は、段階2で作成する `testing.md` に記述します。
+テストのプロジェクトは、層ごとに分けます（CS-017）。テストの設計の詳細は、`testing.md` に記述します。
 
 | プロジェクト | 内容 | 水準 | 参照する .feature |
 |---|---|---|---|
@@ -127,7 +127,7 @@ Fullness.Expense
 | `Fullness.Expense.Architecture.Tests` | 層の依存の検証（`LayerDependencyTest`） | — | なし |
 | `Fullness.Expense.Tests.Common` | 単体テストと結合テストで共通に使用する、パラメータ型と値の変換 | — | なし |
 
-テストのクラスの名前空間は、テストの対象のクラスに揃えます（例：`Fullness.Expense.Domain.Tests` のクラスは `Fullness.Expense.Domain.Model` などに置く）。`Fullness.Expense.Tests.Common` の名前空間は、Java 版の `steps.common` に揃え、`Fullness.Expense.Steps.Common` とします。
+テストのクラスの名前空間は、テストの対象のクラスに揃えます（例：`Fullness.Expense.Domain.Tests` のクラスは `Fullness.Expense.Domain.Model` などに置く）。`Fullness.Expense.Tests.Common` の名前空間は、Java 版の `steps.common` に揃え、`Fullness.Expense.Steps.Common` とします。`Fullness.Expense.Domain.Tests` のうち、単体テストの共通ステップと、共有する状態の名前空間は、Java 版の `steps.unit` に揃え、`Fullness.Expense.Steps.Unit` とします。
 
 ### .feature の参照
 

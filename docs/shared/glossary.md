@@ -1,0 +1,209 @@
+# 対訳表
+
+ユビキタス言語の用語と、実装名の対応を定めます。クラス名、属性名、メソッド名、列挙の値は、この表に従って記述します。表に無い名前が必要になった場合は、名前を付ける前に確認してください。
+
+用語の意味は、ユビキタス言語（`ubiquitous-language.md`）に記述し、この文書には記述しません。ユビキタス言語は、Java 版と同じ内容に保ちます。
+
+「ユビキタス言語」の列には、ユビキタス言語の用語を記述します。この列の「—」は、実装のために設けた名前で、対応する用語がないことを表します。「C#」の列には、このプロジェクトでの実装名を記述します。「備考」の列には、実装に関する事項（型の扱い、処理の委譲、対応するフローなど）だけを記述します。
+
+現在は、ドメイン層と、ドメイン層の単体テストで使用する名前を記述しています。ほかの層の名前は、それぞれの段階で追記します。
+
+## ドメインモデル
+
+ドメイン層（`Fullness.Expense.Domain`）のクラスは、エンティティと値オブジェクト、Factory の実装と組み立ての元になる値を `Model` に、ドメインサービスと `DomainServiceAttribute` を `Service` に、Factory のインターフェイスと `DomainFactoryAttribute` を `Factory` に、リポジトリのインターフェイスを `Repository` に、例外を `Exceptions` に配置します。
+
+| ユビキタス言語 | 分類 | C# | 備考 |
+|---|---|---|---|
+| 経費申請 | エンティティ（集約ルート） | `ExpenseClaim` | 申請の内容、状態、承認ルート、承認の記録を保持する。 |
+| 金額 | 値オブジェクト | `Money` | 円単位の整数を保持する。下限の検証は行わない（申請の検証で扱う）。 |
+| 経費の種別 | 値オブジェクト（列挙） | `ExpenseType` | |
+| 経費申請の状態 | 値オブジェクト（列挙） | `ClaimStatus` | |
+| 承認者の役割 | 値オブジェクト（列挙） | `ApproverRole` | |
+| 承認ルート | 値オブジェクト | `ApprovalRoute` | 役割の並びを、順序を含めて比較する等価性を定義する。CS-027 |
+| 承認ルートの決定 | ドメインサービス | `ApprovalRoutePolicy` | |
+| 申請の検証 | ドメインサービス | `SubmissionPolicy` | |
+| 受け付けない理由 | 値オブジェクト | `RejectionReason` | 名前と、通知する文面を保持するクラス。値は4つだけとする。CS-021 |
+| 社員の識別子 | 値オブジェクト | `EmployeeId` | |
+| 経費申請の識別子 | 値オブジェクト | `ExpenseClaimId` | `Guid` を保持する。 |
+| 社員 | エンティティ | `Employee` | `record` とする。経費精算と同じ領域に置くのは、サンプルとしての簡略化である。 |
+| 役割の判定 | ドメインサービス | `ApproverRoleResolver` | |
+| — | リポジトリ | `IExpenseClaimRepository` | インターフェイス。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。 |
+| — | リポジトリ | `IEmployeeRepository` | インターフェイス。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。 |
+| — | 属性 | `DomainServiceAttribute` | ドメインサービスに `[DomainService]` として付ける。ASP.NET Core に依存しない。実装のために設けた。対応する用語はない。CS-023 |
+| — | 属性 | `DomainFactoryAttribute` | Factory の実装に `[DomainFactory]` として付ける。ASP.NET Core に依存しない。実装のために設けた。対応する用語はない。CS-023 |
+| — | Factory | `IFactory` | インターフェイス。組み立ての元になる値 `S` から集約 `T` を組み立てる（`Create`）。実装のために設けた。対応する用語はない。 |
+| — | Factory | `ExpenseClaimFactory` | `IFactory<ExpenseClaimSnapshot, ExpenseClaim>` の実装。経費申請を組み立てるだけとし、検証と承認ルートの決定は行わない。実装のために設けた。対応する用語はない。CS-025 |
+| — | 値 | `ExpenseClaimSnapshot` | `record`。経費申請の組み立ての元になる値。値を保持するだけとする。実装のために設けた。対応する用語はない。 |
+
+## 列挙の値
+
+`RejectionReason` の値は、列挙ではなく、クラスの `static readonly` のフィールドです（CS-021）。
+
+| ユビキタス言語 | 所属 | C# |
+|---|---|---|
+| 交通費 | `ExpenseType` | `Transportation` |
+| 会議費 | `ExpenseType` | `Meeting` |
+| 備品 | `ExpenseType` | `Equipment` |
+| 交際費 | `ExpenseType` | `Entertainment` |
+| 承認待ち | `ClaimStatus` | `PendingApproval` |
+| 差戻し | `ClaimStatus` | `Returned` |
+| 承認済み | `ClaimStatus` | `Approved` |
+| 精算済み | `ClaimStatus` | `Settled` |
+| 取下げ済み | `ClaimStatus` | `Withdrawn` |
+| 上長 | `ApproverRole` | `Supervisor` |
+| 部門長 | `ApproverRole` | `DepartmentHead` |
+| 経理 | `ApproverRole` | `Accounting` |
+| 金額が下限に満たない | `RejectionReason` | `AmountBelowMinimum` |
+| 発生日が未来の日付である | `RejectionReason` | `IncurredDateInFuture` |
+| 申請期限を過ぎている | `RejectionReason` | `DeadlinePassed` |
+| 領収書が添付されていない | `RejectionReason` | `ReceiptRequired` |
+
+申請 API での表記（`PENDING_APPROVAL` の形）への変換は、プレゼンテーション層が行います（CS-013、CS-022）。
+
+## 属性
+
+属性は、プロパティとします。
+
+| ユビキタス言語 | 所属 | C# | 型 | 備考 |
+|---|---|---|---|---|
+| 経費申請の識別子 | `ExpenseClaim` | `Id` | `ExpenseClaimId` | |
+| 申請者 | `ExpenseClaim` | `ApplicantId` | `EmployeeId` | |
+| 種別 | `ExpenseClaim` | `Type` | `ExpenseType` | |
+| 金額 | `ExpenseClaim` | `Amount` | `Money` | |
+| 発生日 | `ExpenseClaim` | `IncurredOn` | `DateOnly` | |
+| 摘要 | `ExpenseClaim` | `Description` | `string` | |
+| 領収書の有無 | `ExpenseClaim` | `ReceiptAttached` | `bool` | |
+| 状態 | `ExpenseClaim` | `Status` | `ClaimStatus` | |
+| 承認ルート | `ExpenseClaim` | `ApprovalRoute` | `ApprovalRoute` | |
+| 承認の記録 | `ExpenseClaim` | `ApprovedRoles` | `IReadOnlyList<ApproverRole>` | 承認の順序で保持する。複製を返す。 |
+| 社員の識別子 | `Employee` | `Id` | `EmployeeId` | |
+| 上長 | `Employee` | `SupervisorId` | `EmployeeId?` | 上長である社員の識別子を保持する。上長がいない場合は `null` とする。 |
+| 部門長 | `Employee` | `DepartmentHeadId` | `EmployeeId?` | 部門長である社員の識別子を保持する。部門長がいない場合は `null` とする。 |
+| 経理部門の担当者 | `Employee` | `AccountingStaff` | `bool` | 経理部門の担当者であるかどうかを保持する。 |
+| — | `ExpenseClaimId` | `Value` | `Guid` | 実装のために設けた。対応する用語はない。 |
+| — | `Money` | `Value` | `long` | 実装のために設けた。対応する用語はない。 |
+| — | `EmployeeId` | `Value` | `string` | 実装のために設けた。対応する用語はない。 |
+| — | `ApprovalRoute` | `Roles` | `IReadOnlyList<ApproverRole>` | 承認の順序で保持する。実装のために設けた。対応する用語はない。 |
+| 文面 | `RejectionReason` | `Message` | `string` | 要件定義の REQ-1-E1 から REQ-1-E4 の受け入れ基準の文面と、一字一句一致させる。 |
+| — | `RejectionReason` | `Name` | `string` | 受け付けない理由の名前（`ReceiptRequired` など）。実装のために設けた。対応する用語はない。 |
+| 受け付けない理由 | `ClaimRejectedException` | `Reason` | `RejectionReason` | |
+| — | `ClaimRejectedException` | `ReasonName` | `string` | 受け付けない理由の名前。プレゼンテーション層が、`RejectionReason` を参照せずに失敗の応答を作成するために使用する。実装のために設けた。対応する用語はない。CS-022 |
+
+`ExpenseClaimSnapshot` の項目は、`ExpenseClaim` の属性と同じ名前と型とします。
+
+## 処理
+
+| ユビキタス言語 | 所属 | C# | 引数と戻り値 | 備考 |
+|---|---|---|---|---|
+| 申請する | `ExpenseClaim` | `Submit` | 引数は、申請者、種別、金額、発生日、摘要、領収書の有無、申請日、申請の検証（`SubmissionPolicy`）、承認ルートの決定（`ApprovalRoutePolicy`）。戻り値は、承認待ちの `ExpenseClaim`。 | `static`。経費申請を生成する処理である。経費申請の識別子は、この処理の中で生成する。REQ-1 |
+| 承認する | `ExpenseClaim` | `Approve` | 引数は、操作する承認者の役割（`ApproverRole`）。 | REQ-2 |
+| 差し戻す | `ExpenseClaim` | `SendBack` | 引数は、操作する承認者の役割（`ApproverRole`）。 | REQ-3 |
+| 修正して再申請する | `ExpenseClaim` | `Resubmit` | 引数は、操作する社員（`EmployeeId`）、修正後の種別、金額、発生日、摘要、領収書の有無、再申請の日、申請の検証（`SubmissionPolicy`）、承認ルートの決定（`ApprovalRoutePolicy`）。 | REQ-4 |
+| 取り下げる | `ExpenseClaim` | `Withdraw` | 引数は、操作する社員（`EmployeeId`）。 | REQ-6 |
+| 精算する | `ExpenseClaim` | `Settle` | 引数は、操作する承認者の役割（`ApproverRole`）。 | REQ-7 |
+| 次の承認者 | `ExpenseClaim` | `NextApprover` | 戻り値は `ApproverRole?`。次の承認者がいない場合は `null`。 | REQ-2、REQ-5 |
+| 承認ルートの決定 | `ApprovalRoutePolicy` | `Decide` | 引数は、種別（`ExpenseType`）、金額（`Money`）。戻り値は `ApprovalRoute`。 | `virtual`。REQ-1-B、REQ-1-A1 から REQ-1-A3、REQ-4-A1。基準額はこのクラスにまとめる。 |
+| 申請の検証 | `SubmissionPolicy` | `Validate` | 引数は、金額（`Money`）、発生日（`DateOnly`）、領収書の有無（`bool`）、申請日（`DateOnly`）。戻り値はなし。受け付けない場合は `ClaimRejectedException` を送出する。 | `virtual`。REQ-1-E1 から REQ-1-E4、REQ-4-E3。検証の順序はこのクラスにまとめる。 |
+| 次の承認者 | `ApprovalRoute` | `NextApprover` | 引数は、承認の記録（`IReadOnlyList<ApproverRole>`）。戻り値は `ApproverRole?`。承認ルートのすべての役割が承認した場合は `null`。 | REQ-2。`ExpenseClaim.NextApprover` は、この処理に委ねる。 |
+| 役割の判定 | `ApproverRoleResolver` | `Resolve` | 引数は、操作する社員（`Employee`）、申請者（`Employee`）。戻り値は `ApproverRole?`。`null` は役割なしを表す。 | 判定の順序は、要件定義「6. 制約と前提」に従う。 |
+| — | `Money` | `IsGreaterThan` | 引数は、比べる金額（`Money`）。戻り値は `bool`。 | 基準額との比較に使用する。「以下」は、この結果の否定で表す。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimId` | `Generate` | 戻り値は、新しい `ExpenseClaimId`。 | `static`。`Guid` を生成する。実装のために設けた。対応する用語はない。 |
+| — | `IFactory` | `Create` | 引数は、組み立ての元になる値。戻り値は、組み立てた集約。 | 実装のために設けた。対応する用語はない。 |
+| — | `IExpenseClaimRepository` | `Save` | 引数は、`ExpenseClaim`。 | 実装のために設けた。対応する用語はない。 |
+| — | `IExpenseClaimRepository` | `FindById` | 引数は、`ExpenseClaimId`。戻り値は `ExpenseClaim?`。 | 実装のために設けた。対応する用語はない。 |
+| — | `IEmployeeRepository` | `Save` | 引数は、`Employee`。 | サンプルの社員と、テストの社員の登録に使用する。実装のために設けた。対応する用語はない。 |
+| — | `IEmployeeRepository` | `FindById` | 引数は、`EmployeeId`。戻り値は `Employee?`。 | 実装のために設けた。対応する用語はない。 |
+
+## 例外
+
+| ユビキタス言語 | C# | 備考 |
+|---|---|---|
+| 申請を受け付けない | `ClaimRejectedException` | 受け付けない理由（`RejectionReason`）を保持する。 |
+| 操作を受け付けない | `OperationNotAllowedException` | 文面は保持しない。 |
+
+## ステップ定義
+
+テストの構成は、`../design/testing.md` に従います。
+
+| ユビキタス言語 | C# | 備考 |
+|---|---|---|
+| — | `<対象のクラス>TestSteps` | ステップ定義（`ExpenseClaimTestSteps` など）。実装のために設けた。対応する用語はない。 |
+| — | `CommonSteps` | 単体テストの共通ステップ（`Fullness.Expense.Steps.Unit`）。実装のために設けた。対応する用語はない。 |
+| — | `UnitScenarioContext` | 単体テストのステップ定義のクラスの間で共有する、シナリオごとの状態（`Fullness.Expense.Steps.Unit`）。実装のために設けた。対応する用語はない。CS-028 |
+| — | `ParameterTypes` | ステップ文のパラメータ型（`Fullness.Expense.Steps.Common`）。実装のために設けた。対応する用語はない。 |
+| — | `StepValueConverter` | ステップ文と表の値を、ドメインの値に変換する（`Fullness.Expense.Steps.Common`）。`static` のメソッドだけを持つ。実装のために設けた。対応する用語はない。 |
+
+ステップ文とメソッド名の対応は、次のとおりです。同じステップ文には、定義するクラスが異なっても、同じメソッド名を使用します。
+
+| 種別 | ステップ文 | メソッド名 | 定義するクラス |
+|---|---|---|---|
+| ならば | 申請は受け付けられる | `SubmissionIsAccepted` | `CommonSteps` |
+| ならば | 申請は{受け付けない理由}ため受け付けられない | `SubmissionIsRejectedBecause` | `CommonSteps` |
+| ならば | 承認ルートは {承認ルート} になる | `ApprovalRouteIs` | `CommonSteps` |
+| 前提 | 承認ルートが {承認ルート} の経費申請がある | `ClaimWithApprovalRouteExists` | `ExpenseClaimTestSteps` |
+| 前提 | 状態が {状態} の経費申請がある | `ClaimWithStatusExists` | `ExpenseClaimTestSteps` |
+| 前提 | 承認の記録は {承認の記録} である | `ApprovedRolesAre` | `ExpenseClaimTestSteps` |
+| 前提 | 経費申請の状態は {状態} である | `ClaimStatusIs` | `ExpenseClaimTestSteps` |
+| 前提 | 経費申請の内容は {金額} の {種別} である | `ClaimContentIs` | `ExpenseClaimTestSteps` |
+| 前提 | 承認ルートの決定の結果は {承認ルート} である | `DecidedApprovalRouteIs` | `ExpenseClaimTestSteps` |
+| 前提 | 申請の検証は{受け付けない理由}ため受け付けない | `SubmissionPolicyRejectsBecause` | `ExpenseClaimTestSteps` |
+| 前提 | 申請者が {金額} の {種別} で再申請した | `ApplicantResubmitted` | `ExpenseClaimTestSteps` |
+| 前提 | {役割}が経費申請を差し戻した | `ApproverSentBack` | `ExpenseClaimTestSteps` |
+| もし | 申請者が {金額} の {種別} を申請する | `ApplicantSubmits` | `ExpenseClaimTestSteps` |
+| もし | {役割}が経費申請を承認する | `ApproverApproves` | `ExpenseClaimTestSteps` |
+| もし | {役割}が経費申請を差し戻す | `ApproverSendsBack` | `ExpenseClaimTestSteps` |
+| もし | 申請者が {金額} の {種別} で再申請する | `ApplicantResubmits` | `ExpenseClaimTestSteps` |
+| もし | 申請者でない社員が {金額} の {種別} で再申請する | `NonApplicantResubmits` | `ExpenseClaimTestSteps` |
+| もし | 申請者が経費申請を取り下げる | `ApplicantWithdraws` | `ExpenseClaimTestSteps` |
+| もし | 申請者でない社員が経費申請を取り下げる | `NonApplicantWithdraws` | `ExpenseClaimTestSteps` |
+| もし | {役割}が経費申請を精算する | `ApproverSettles` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請は{役割}の承認待ちになる | `ClaimIsPendingApprovalBy` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請は{役割}の承認待ちのままである | `ClaimRemainsPendingApprovalBy` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請は{状態}になる | `ClaimBecomes` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請は{状態}のままである | `ClaimRemains` | `ExpenseClaimTestSteps` |
+| ならば | 承認の記録は {承認の記録} になる | `ApprovedRolesBecome` | `ExpenseClaimTestSteps` |
+| ならば | 承認の記録は {承認の記録} のままである | `ApprovedRolesRemain` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請の内容は {金額} の {種別} になる | `ClaimContentBecomes` | `ExpenseClaimTestSteps` |
+| ならば | 経費申請の内容は {金額} の {種別} のままである | `ClaimContentRemains` | `ExpenseClaimTestSteps` |
+| ならば | 承認は受け付けられない | `ApprovalIsNotAllowed` | `ExpenseClaimTestSteps` |
+| ならば | 差戻しは受け付けられない | `SendBackIsNotAllowed` | `ExpenseClaimTestSteps` |
+| ならば | 再申請は受け付けられない | `ResubmissionIsNotAllowed` | `ExpenseClaimTestSteps` |
+| ならば | 取り下げは受け付けられない | `WithdrawalIsNotAllowed` | `ExpenseClaimTestSteps` |
+| ならば | 精算は受け付けられない | `SettlementIsNotAllowed` | `ExpenseClaimTestSteps` |
+| ならば | 再申請は{受け付けない理由}ため受け付けられない | `ResubmissionIsRejectedBecause` | `ExpenseClaimTestSteps` |
+| 前提 | 承認ルートは {承認ルート} である | `ApprovalRouteIsGiven` | `ApprovalRouteTestSteps` |
+| もし | 承認の記録が {承認の記録} のときの、次の承認者を求める | `FindsNextApprover` | `ApprovalRouteTestSteps` |
+| ならば | 次の承認者は{役割}になる | `NextApproverIs` | `ApprovalRouteTestSteps` |
+| ならば | 次の承認者はいない | `NoNextApprover` | `ApprovalRouteTestSteps` |
+| もし | 受け付けない理由 {受け付けない理由} の文面を求める | `FindsMessage` | `RejectionReasonTestSteps` |
+| ならば | 文面は {文面} になる | `MessageIs` | `RejectionReasonTestSteps` |
+| もし | {金額} の {種別} の承認ルートを決定する | `DecidesApprovalRoute` | `ApprovalRoutePolicyTestSteps` |
+| 前提 | 申請日は {日付} である | `SubmissionDateIs` | `SubmissionPolicyTestSteps` |
+| もし | 発生日 {日付}、金額 {金額}、領収書 {領収書} の申請を検証する | `ValidatesSubmission` | `SubmissionPolicyTestSteps` |
+| 前提 | 申請者には、上長と部門長がいる | `ApplicantHasSupervisorAndDepartmentHead` | `ApproverRoleResolverTestSteps` |
+| 前提 | 申請者は経理部門の担当者である | `ApplicantIsAccountingStaff` | `ApproverRoleResolverTestSteps` |
+| 前提 | 操作する社員は申請者の上長である | `OperatorIsSupervisorOfApplicant` | `ApproverRoleResolverTestSteps` |
+| 前提 | 操作する社員は申請者の部門長である | `OperatorIsDepartmentHeadOfApplicant` | `ApproverRoleResolverTestSteps` |
+| 前提 | 操作する社員は経理部門の担当者である | `OperatorIsAccountingStaff` | `ApproverRoleResolverTestSteps` |
+| 前提 | 操作する社員は申請者本人である | `OperatorIsApplicant` | `ApproverRoleResolverTestSteps` |
+| 前提 | 操作する社員は、申請者の上長、部門長、経理部門の担当者のいずれでもない | `OperatorIsOtherEmployee` | `ApproverRoleResolverTestSteps` |
+| もし | 役割を判定する | `ResolvesRole` | `ApproverRoleResolverTestSteps` |
+| ならば | 役割は{役割}になる | `RoleIs` | `ApproverRoleResolverTestSteps` |
+| ならば | 役割なしになる | `RoleIsNone` | `ApproverRoleResolverTestSteps` |
+
+### パラメータ型
+
+パラメータ型は、`ParameterTypes` に配置します。変換は `StepValueConverter` が行い、2つのクラスで同じメソッド名を使用します。メソッド名は `To` で始めます（CS-029）。{文面} は「」の中を取り出すだけであるため、`StepValueConverter` には変換のメソッドを設けません。
+
+| パラメータ型 | 受け付ける文字列 | 変換後の型 | メソッド名 |
+|---|---|---|---|
+| {日付} | 「2027年9月15日」の形。月と日は1桁または2桁。 | `DateOnly` | `ToDate` |
+| {金額} | 「10,000円」の形。カンマは省略できる。マイナスの符号を許す。 | `Money` | `ToMoney` |
+| {種別} | 交通費、会議費、備品、交際費 | `ExpenseType` | `ToExpenseType` |
+| {役割} | 上長、部門長、経理 | `ApproverRole` | `ToApproverRole` |
+| {承認ルート} | 役割（上長、部門長、経理）を承認の順序に並べ、読点「、」で区切ったもの。例：「上長、部門長、経理」 | `ApprovalRoute` | `ToApprovalRoute` |
+| {承認の記録} | 「なし」、または役割を承認の順序に並べ、読点「、」で区切ったもの。例：「上長、部門長」 | `IReadOnlyList<ApproverRole>` | `ToApprovedRoles` |
+| {状態} | 承認待ち、差戻し、承認済み、精算済み、取下げ済み | `ClaimStatus` | `ToClaimStatus` |
+| {領収書} | あり、なし | `bool` | `ToReceiptAttached` |
+| {受け付けない理由} | 金額が下限に満たない、発生日が未来の日付である、申請期限を過ぎている、領収書が添付されていない | `RejectionReason` | `ToRejectionReason` |
+| {文面} | 「」で囲んだ文字列。例：「金額は1円以上で入力してください。」 | `string`（「」の中だけ） | `ToMessage` |
