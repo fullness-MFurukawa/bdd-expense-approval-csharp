@@ -49,13 +49,14 @@
 
 ## 段階5：プレゼンテーション層、層の依存の検証
 
-- [ ] 5.1 プレゼンテーション層の設計の文書（`../design/presentation.md`）を作成し、対訳表に追記する
-- [ ] 5.2 OpenAPI の仕様と Swagger UI に使用するライブラリを選ぶ（CS-015）
-- [ ] 5.3 プレゼンテーション層を実装し、`features/presentation/` の32件を成功させる
-- [ ] 5.4 層の依存の検証（`LayerDependencyTest`）を追加する
-- [ ] 5.5 システムの内部のエラーと、扱っていない例外を、500 の応答に変換することを検証する MSTest のテストを作成する（Java 版の `ApiExceptionHandlerTest` に対応する）
-- [ ] 5.6 OpenAPI の仕様と Swagger UI を検証する MSTest のテストを作成する（Java 版の `OpenApiDocumentationTest` に対応する）
-- [ ] 5.7 プレゼンテーション層とドメイン層の列挙（種別、状態、役割）の値が、名前と順序ともに一致することを検証する MSTest のテストを作成する（Java 版の `ValueEnumConsistencyTest` に対応する）
+- [x] 5.1 プレゼンテーション層の設計の文書（`../design/presentation.md`）を作成し、対訳表に追記する
+- [x] 5.2 OpenAPI の仕様と Swagger UI に使用するライブラリを選ぶ（CS-015、CS-054）
+- [x] 5.3 プレゼンテーション層を実装し、`features/presentation/` の32件を成功させる
+- [x] 5.4 層の依存の検証（`LayerDependencyTest`）を追加する（CS-063）
+- [x] 5.5 システムの内部のエラーと、扱っていない例外を、500 の応答に変換することを検証する MSTest のテストを作成する（`ApiExceptionHandlerInternalErrorTest`。Java 版の `ApiExceptionHandlerTest` に対応する。CS-062）
+- [x] 5.6 OpenAPI の仕様と Swagger UI を検証する MSTest のテストを作成する（`ExpenseClaimControllerOpenApiTest`。Java 版の `OpenApiDocumentationTest` に対応する。CS-062）
+- [x] 5.7 プレゼンテーション層とドメイン層の列挙（種別、状態、役割）の値が、名前と順序ともに一致することを検証する MSTest のテストを作成する（Java 版の `ValueEnumConsistencyTest` に対応する）
+- [x] 5.8 シナリオで扱わない、要求の本文の形式を検証する MSTest のテスト（`ClaimContentRequestFormatTest`）を作成する（CS-062）。Java 版に対応するテストはない
 
 ## 段階6：GitHub Actions のワークフロー
 

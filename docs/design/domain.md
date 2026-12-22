@@ -117,7 +117,7 @@ C# の `enum` は、値に文面を持たせられません。受け付けない
 保存された内容からの経費申請の復元は、Factory を通す方法だけとします（CS-006）。Factory のインターフェイス `IFactory<S, T>`（`Create`）は `Domain.Factory` に置き、その実装 `ExpenseClaimFactory` は `Domain.Model` に置きます（CS-025）。`ExpenseClaimFactory` は、組み立ての元になる値（`ExpenseClaimSnapshot`）から、集約を組み立てるだけです。検証と承認ルートの決定を行わず、保存された状態、承認ルート、承認の記録をそのまま与えます。
 
 - `ExpenseClaimSnapshot` は、値を保持するだけとします。項目は、識別子、申請者、種別、金額、発生日、摘要、領収書の有無、状態、承認ルート、承認の記録です。
-- `ExpenseClaim` のコンストラクタは `internal` とし、申請する処理と `ExpenseClaimFactory` だけが呼び出します。Domain のプロジェクトの中での呼び出し元の制限は、段階5で作成する `LayerDependencyTest` で検証します。
+- `ExpenseClaim` のコンストラクタは `internal` とし、申請する処理と `ExpenseClaimFactory` だけが呼び出します。Domain のプロジェクトの中での呼び出し元の制限は、`LayerDependencyTest` で検証します（CS-063）。
 - `InternalsVisibleTo` は設定しません。テストも、前提の経費申請を Factory で作成します。
 - `ExpenseClaimFactory` は、承認の記録を複製して経費申請に与えます。経費申請の処理が、組み立ての元になる値を変更しないためです。
 - `ExpenseClaimFactory` には `[DomainFactory]` を付けます。依存性の注入への登録は、`Host.Config` が行います（CS-023）。社員には Factory を設けません。

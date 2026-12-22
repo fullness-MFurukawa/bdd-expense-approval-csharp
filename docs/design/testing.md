@@ -2,8 +2,6 @@
 
 テストの構成、層ごとのテストの水準、シナリオの書式、シナリオを作成する対象、ステップ定義の構成、MSTest のテストに残すものを記述します。設計の判断は開発者が行い、AI はこの文書に従います。判断の理由は `decisions.md` に記録します。
 
-プレゼンテーション層の詳細は、段階5で追記します。
-
 ## 1. テストの構成
 
 テストの対象のクラス、.feature、ステップ定義を1対1に対応させます（CS-008）。
@@ -24,9 +22,9 @@
 | ドメイン層（`Domain.Service`） | `ApprovalRoutePolicy`、`SubmissionPolicy`、`ApproverRoleResolver` | 単体テスト | `@unit` |
 | インフラストラクチャ層（`Infrastructure.Repository`） | `EfExpenseClaimRepository`、`EfEmployeeRepository` | 結合テスト | `@integration` |
 | アプリケーション層（`Application.Interactor`） | 7つのインタラクター | 結合テスト | `@integration`、フローの番号 |
-| プレゼンテーション層 | コントローラ（段階5） | 結合テスト | `@integration`、フローの番号 |
+| プレゼンテーション層（`Presentation.Controller`） | `ExpenseClaimController` | 結合テスト | `@integration`、フローの番号 |
 
-テストのプロジェクトの構成は、`architecture.md`「4. テストのプロジェクトの構成」に従います。ドメイン層の単体テストと、リポジトリの実装とインタラクターの結合テストに関わるクラスは、次のとおりです。
+テストのプロジェクトの構成は、`architecture.md`「4. テストのプロジェクトの構成」に従います。テストに関わるクラスは、次のとおりです。
 
 | プロジェクト | 名前空間 | クラス |
 |---|---|---|
@@ -39,6 +37,12 @@
 | | `Fullness.Expense.Infrastructure.Transaction` | `EfTransactionManagerRollbackTest`（MSTest のテスト。「6. MSTest のテスト」） |
 | `Fullness.Expense.Application.Tests` | `Fullness.Expense.Application.Interactor` | 7つのインタラクターの `TestSteps`、`InteractorCommonSteps`、`InteractorScenarioContext`、`InteractorTestConfiguration` |
 | | `Fullness.Expense.Application.Interactor` | `OperatorRoleFinderExceptionTest`（MSTest のテスト。「6. MSTest のテスト」） |
+| `Fullness.Expense.Presentation.Tests` | `Fullness.Expense.Presentation.Controller` | `ExpenseClaimControllerTestSteps`、`ControllerTestConfiguration` |
+| | `Fullness.Expense.Presentation.Controller` | `ExpenseClaimControllerOpenApiTest`（MSTest のテスト。「6. MSTest のテスト」） |
+| | `Fullness.Expense.Presentation.Handler` | `ApiExceptionHandlerInternalErrorTest`（同上） |
+| | `Fullness.Expense.Presentation.Request` | `ClaimContentRequestFormatTest`（同上） |
+| | `Fullness.Expense.Presentation.Value` | `ValueEnumConsistencyTest`（同上） |
+| `Fullness.Expense.Architecture.Tests` | `Fullness.Expense` | `LayerDependencyTest`（同上） |
 | `Fullness.Expense.Tests.Common` | `Fullness.Expense.Steps.Common` | `ParameterTypes`、`StepValueConverter`（単体テストと結合テストで共通に使用する）、`TestClock`（結合テストで使用する） |
 
 ## 2. 層ごとのテストの水準
@@ -76,6 +80,14 @@
 - 受け入れ基準のフローごとに、代表的な値で検証します。規則の細かい場合と境界値は、ドメイン層の単体テストで検証するため、繰り返しません。
 - 結果は、操作の結果と、リポジトリから読み直した経費申請（「登録されている経費申請」）で照合します。操作の前の取得、ユースケースの実行、操作の後の取得は、それぞれ別のスコープで実行します。
 - 検証しない事項は、CS-045、CS-048、CS-049 に記録します。
+
+### コントローラ
+
+- すべての層は実物を使用し、データベースはメモリ上の SQLite を使用します。サーバーは起動せず、要求は `Microsoft.AspNetCore.Mvc.Testing` のクライアントで送信します。
+- `ControllerTestConfiguration` が、`Program.cs` を実行し、時計だけを `TestClock` に替えて、シナリオごとにアプリケーションの全体を起動します（CS-061）。起動の際にサンプルの社員が登録されるため、シナリオの開始の前に、経費申請と社員の表を空にします。
+- 操作（もし）は業務の言葉で記述されています。パス、ヘッダー、要求の本文は、`presentation.md` に従って、ステップ定義が組み立てます。結果（ならば）は、応答の状態コード、ヘッダー、本文を照合します。本文の値は、JSON の値として比較します。
+- 前提の経費申請は、ユースケースを直接実行して作成します（HTTP を通しません）。前提の実行では例外を捕まえず、前提の失敗としてシナリオを止めます。
+- メソッドごとに、成功の応答と、失敗の応答の種類ごとに、代表的な場合で検証します。技術的な異常（ヘッダーの未指定、登録されていない社員、識別子の形式の誤り）も検証します。500 の応答は、MSTest のテストで検証します。
 
 ## 3. シナリオの書式
 
@@ -128,7 +140,7 @@
 
 リポジトリの実装の結合テストには、共通ステップを設けません。2つの .feature に、同じステップ文がないためです。シナリオの状態は、それぞれのステップ定義のクラスが保持します。`RepositoryTestConfiguration` は、Reqnroll の標準の機能で、シナリオごとに作成し、ステップ定義のコンストラクタに渡します。
 
-プレゼンテーション層の結合テストの共通ステップと状態の共有は、段階5で定めます。
+プレゼンテーション層の結合テストにも、共通ステップを設けません。対象の .feature が1つであるためです。シナリオの状態は、`ExpenseClaimControllerTestSteps` が保持します。前提の経費申請を作成するステップは、`InteractorCommonSteps` にもありますが、テストのプロジェクトが異なるため、それぞれに置きます（CS-061）。
 
 - ステップ定義のクラスには `[Binding]` を付けます。ステップの種別は、前提を `[Given]`、もしを `[When]`、ならばを `[Then]` とします。
 - 同じプロジェクトのステップ定義は、すべての .feature で有効になります。同じプロジェクトの中で、同じステップ文のステップ定義を重複させません（CS-017）。
@@ -154,7 +166,7 @@
 
 ## 6. MSTest のテスト
 
-シナリオで扱わない次の検証は、MSTest のテストで行います。テストのクラスは、対象のクラスと同じ名前空間に置き、`<対象のクラス><検証の内容>Test` とします（CS-031）。段階5のテストのクラスの名前は、段階5で定めます。
+シナリオで扱わない次の検証は、MSTest のテストで行います。テストのクラスは、対象のクラスと同じ名前空間に置き、`<対象のクラス><検証の内容>Test` とします（CS-031）。`ValueEnumConsistencyTest` と `LayerDependencyTest` は、対象が1つのクラスではないため、Java 版と同じ名前とします。
 
 | 検証 | 段階 | シナリオにしない理由 |
 |---|---|---|
@@ -162,10 +174,11 @@
 | データベースへのアクセスの例外の変換（`EfExpenseClaimRepositoryExceptionTest`、`EfEmployeeRepositoryExceptionTest`） | 3 | データベースへのアクセスの失敗は、業務の振る舞いではなく、シナリオの前提として作成できない。 |
 | 保存した後に例外が発生した場合の、変更の取り消し（`EfTransactionManagerRollbackTest`） | 4 | 保存の後に発生する例外は、業務の振る舞いではなく、シナリオの前提として作成できない。 |
 | データの不整合の、システムの内部のエラーへの変換（`OperatorRoleFinderExceptionTest`） | 4 | データの不整合は、業務の振る舞いではなく、シナリオの前提として作成できない。 |
-| 500 の応答 | 5 | 発生させるには、例外を差し込む必要がある。業務の振る舞いではない。 |
-| OpenAPI の仕様 | 5 | 生成された仕様の内容の検証であり、業務の振る舞いではない。 |
-| 層の依存 | 5 | ソースコードの構造の検証であり、業務の振る舞いではない。 |
-| 列挙の値の一致 | 5 | プレゼンテーション層とドメイン層の列挙の値が、名前と順序ともに一致することの検証であり、業務の振る舞いではない。 |
+| 500 の応答（`ApiExceptionHandlerInternalErrorTest`） | 5 | 発生させるには、例外を差し込む必要がある。業務の振る舞いではない。 |
+| OpenAPI の仕様と Swagger UI（`ExpenseClaimControllerOpenApiTest`） | 5 | 生成された仕様の内容の検証であり、業務の振る舞いではない。 |
+| 要求の本文の形式（`ClaimContentRequestFormatTest`） | 5 | .NET の既定の動作との違いに対応するための検証であり（CS-057、CS-058）、業務の振る舞いではない。Java 版の .feature に、対応するシナリオがない。 |
+| 層の依存（`LayerDependencyTest`） | 5 | ソースコードの構造の検証であり、業務の振る舞いではない。 |
+| 列挙の値の一致（`ValueEnumConsistencyTest`） | 5 | プレゼンテーション層とドメイン層の列挙の値が、名前と順序ともに一致することの検証であり、業務の振る舞いではない。 |
 
 ### データベースへのアクセスの例外の変換
 
@@ -184,6 +197,31 @@
 ### データの不整合
 
 `OperatorRoleFinder` の `Find` で、操作する社員だけを登録し、申請者が登録されていない経費申請の役割を取得すると、`InternalException` が送出されることを確かめます。モックは使用しません（CS-051）。
+
+### 500 の応答
+
+参照するユースケースを、例外を送出するテストダブルに替え、`InternalException` と、扱っていない例外のそれぞれについて、次の事項を確かめます。モックのライブラリは使用しません。
+
+- 応答の状態コードが 500、形式が Problem Details であり、本文が `title`、`status`、固定の文面の `detail` だけであること
+- Error のレベルのログが1件だけ出力され、発生した例外を保持していること
+
+### 要求の本文の形式
+
+シナリオで扱わない形式のうち、.NET の既定の動作に戻すと結果が変わるものを検証します（CS-062）。
+
+| 形式 | 結果 |
+|---|---|
+| 種別が、数値、数値の文字列、小文字、複数の名前の組み合わせである | 400 |
+| 項目の名前の大文字と小文字が異なる | 400 |
+| 摘要が空白だけである | 201 |
+
+### OpenAPI の仕様と Swagger UI
+
+`/v3/api-docs` の仕様について、7つの操作と応答の状態コード、ヘッダー `X-Employee-Id`、要求と応答の本文の型、例の値を検証します。`/swagger-ui.html` が、Swagger UI に転送されることも確かめます。
+
+### 層の依存
+
+検証する規則は、`architecture.md`「層の依存の検証」に従います。
 
 ## 7. ステップ定義を作成した際の確認
 
@@ -204,3 +242,17 @@
 | 本番の時計のタイムゾーンを UTC にする | 1 | 検証しない（CS-049） |
 | 再申請する処理、取り下げる処理で、操作する社員の取得を省く | 2 | 結果が変わらないため、検証の対象としない（`application.md`「登録されていない社員」） |
 | 再申請する処理で、摘要、領収書の有無を変更しない | 2 | シナリオを追加した。追加した後の確認では、2種類とも検出された（CS-032） |
+
+### プレゼンテーション層の確認の結果
+
+段階5の完了の時点で、プレゼンテーション層、`PresentationConfiguration`、`Program.cs` に、72種類の誤りを入れました。`Fullness.Expense.Presentation.Tests` のテストで、すべてが検出されました。
+
+最初の確認では、次の誤りが検出されませんでした。
+
+| 検出されなかった誤り | 種類 | 対応 |
+|---|---|---|
+| 列挙の変換を標準の変換に替える、空白だけの摘要を受け付けない、項目の名前の大文字と小文字を区別しない | 3 | `ClaimContentRequestFormatTest` を追加した（CS-062） |
+| 要求の本文の例を加えない、操作する社員の例の値を誤る | 2 | `ExpenseClaimControllerOpenApiTest` に、例の値の検証を加えた（CS-062） |
+| `/swagger-ui.html` の転送を、OpenAPI の仕様から除く指定を外す | 1 | 結果が変わらない不要な指定であったため、実装から除いた |
+
+層の依存については、層の規則に違反する21種類の誤りと、規則の対象の名前空間を書き誤る1種類の誤りを入れ、すべてが、`LayerDependencyTest` またはビルドの失敗で検出されました。
