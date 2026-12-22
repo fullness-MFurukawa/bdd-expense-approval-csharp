@@ -2,7 +2,7 @@
 
 書籍『実践 振る舞い駆動開発』のサンプルプロジェクトの C# 版です。経費精算の承認業務を題材に、Gherkin で記述した仕様（`.feature`）を C# で実行します。
 
-この文書は、段階2（ドメイン層）までを反映した版です。段階が進むごとに、必要な方針を追加します。
+この文書は、段階3（インフラストラクチャ層）までを反映した版です。段階が進むごとに、必要な方針を追加します。
 
 ## 守るべき事項
 
@@ -48,7 +48,7 @@ Java 版のリポジトリ（`../../Java/bdd-expense-approval`）は、参照す
 | `docs/design/architecture.md` | アーキテクチャ。層構成、依存の向き、プロジェクトと名前空間の構成を定める。 |
 | `docs/design/domain.md` | ドメイン層の設計。ドメインモデル、状態遷移、業務上の失敗の表現を定める。 |
 | `docs/design/testing.md` | テストの設計。テストの構成、層ごとのテストの水準、シナリオの書式、ステップ定義の構成を定める。 |
-| `docs/design/infrastructure.md`（段階3で作成） | インフラストラクチャ層の設計。永続化を定める。 |
+| `docs/design/infrastructure.md` | インフラストラクチャ層の設計。永続化を定める。 |
 | `docs/design/application.md`（段階4で作成） | アプリケーション層の設計。ユースケースの実行の手順を定める。 |
 | `docs/design/presentation.md`（段階5で作成） | プレゼンテーション層の設計。申請 API の入出力と、失敗の応答を定める。 |
 | `docs/design/decisions.md` | 設計判断の記録。判断と、その理由を記録する。 |
@@ -79,6 +79,7 @@ C# 版の設計判断に記録のない事項は、Java 版の設計判断に従
 - 層構成、依存の向き、プロジェクトと名前空間の構成は、`docs/design/architecture.md` に従う。
 - ドメイン層（`Fullness.Expense.Domain`）は、ASP.NET Core と Entity Framework Core に依存させない。ドメイン層で使用できるのは、.NET の標準ライブラリだけである。
 - ドメインモデルは、`docs/design/domain.md` に従う。
+- 永続化は、`docs/design/infrastructure.md` に従う。表と列への対応づけは、`ExpenseDbContext` に記述する。SQLite に依存する処理は、`Fullness.Expense.Host` だけに置く（CS-035）。
 - プロジェクトの参照は、`docs/design/architecture.md`「2. プロジェクトの構成」の表に従う。表にない参照を加えない。
 - アプリケーションの起動と、依存性の注入の設定は、`Fullness.Expense.Host` に置く。
 - ドメインサービスには `[DomainService]` を、Factory の実装には `[DomainFactory]` を付ける。依存性の注入への登録は、`Host.Config` が行う（CS-023）。
@@ -115,6 +116,10 @@ C# 版の設計判断に記録のない事項は、Java 版の設計判断に従
 - 業務上の失敗は、`ClaimRejectedException` と `OperationNotAllowedException` の2種類の例外で表す。使い分けは、`docs/design/domain.md` の「3. 業務上の失敗と例外」に従う。
 - 通知する文面は、`docs/requirements/requirements.md` の受け入れ基準に記述された文面と、一字一句一致させる。文面を追加または変更しない。
 
+### システムの内部のエラー
+
+- リポジトリの実装は、データベースへのアクセスの例外（`DbUpdateException`、`DbException`）を、原因の例外を保持した `InternalException` に変換する。それ以外の例外は変換しない（CS-038）。
+
 ### テストの構成
 
 - テストの構成は、`docs/design/testing.md` に従う。
@@ -122,6 +127,7 @@ C# 版の設計判断に記録のない事項は、Java 版の設計判断に従
 - テストの対象のクラス、.feature、ステップ定義を1対1に対応させる。ステップ定義は `<対象のクラス>TestSteps` とする。テストのクラスは Reqnroll が .feature から生成するため、テストドライバは作成しない。
 - リポジトリの実装の2つのクラスは、クラスと .feature の名前を一致させる規則の例外とする（CS-012）。
 - ドメイン層は単体テストとし、協調するクラスは、継承して処理を上書きしたテストダブルに替える（CS-024）。リポジトリの実装、インタラクター、コントローラは結合テストとする。
+- リポジトリの実装の結合テストでは、保存と取得を、`RepositoryTestConfiguration` の `Execute` で、それぞれ別のスコープで実行する（CS-040）。
 - 承認ルートの等価性（CS-031）、例外の変換、500 の応答、OpenAPI の仕様、層の依存、プレゼンテーション層とドメイン層の列挙の値の一致は、MSTest のテストで検証する。
 - ステップ定義を作成した際は、対象の処理に誤りを入れて、対応するシナリオが失敗することを確かめる。誤りは、リポジトリではなく、一時的なコピーに1つずつ入れる。検出されなかった誤りがある場合は、報告し、対応を開発者に確認する（`docs/design/testing.md`「7. ステップ定義を作成した際の確認」）。
 
@@ -151,6 +157,7 @@ docs/
 ├── design/               設計に分類される文書
 │   ├── architecture.md   アーキテクチャ
 │   ├── domain.md         ドメイン層の設計
+│   ├── infrastructure.md インフラストラクチャ層の設計
 │   ├── testing.md        テストの設計
 │   ├── decisions.md      設計判断の記録
 │   └── images/           クラス図の画像

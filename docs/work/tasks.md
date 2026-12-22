@@ -32,10 +32,11 @@
 
 ## 段階3：インフラストラクチャ層
 
-- [ ] 3.1 インフラストラクチャ層の設計の文書（`../design/infrastructure.md`）を作成し、対訳表に追記する
-- [ ] 3.2 メモリ上の SQLite の接続を保つ方法を定める。メモリ上のデータベースは、接続を閉じると消える
-- [ ] 3.3 インフラストラクチャ層を実装し、`features/infrastructure/` の15件を成功させる
-- [ ] 3.4 データベースへのアクセスの例外の変換を検証する MSTest のテストを、2つのリポジトリの実装のそれぞれに作成する（Java 版の `JpaExpenseClaimRepositoryExceptionTest`、`JpaEmployeeRepositoryExceptionTest` に対応する）
+- [x] 3.1 インフラストラクチャ層の設計の文書（`../design/infrastructure.md`）を作成し、対訳表に追記する
+- [x] 3.2 メモリ上の SQLite の接続を保つ方法を定める。メモリ上のデータベースは、接続を閉じると消える（CS-037）
+- [x] 3.3 インフラストラクチャ層を実装し、`features/infrastructure/` の15件を成功させる
+- [x] 3.4 データベースへのアクセスの例外の変換を検証する MSTest のテストを、2つのリポジトリの実装のそれぞれに作成する（Java 版の `JpaExpenseClaimRepositoryExceptionTest`、`JpaEmployeeRepositoryExceptionTest` に対応する。CS-039）
+- [x] 3.5 サンプルの社員の登録（`SampleEmployeeLoader`）と、起動の際の処理を作成する（CS-041）
 
 ## 段階4：アプリケーション層
 
