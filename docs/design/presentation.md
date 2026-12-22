@@ -11,7 +11,7 @@
 | 名前空間 | クラス | 責務 |
 |---|---|---|
 | `Presentation.Controller` | `ExpenseClaimController` | 申請 API の要求を受け取り、Command を作成してユースケースを呼び出す |
-| | `ExpenseClaimApiFilter` | OpenAPI の属性で記述できない説明（`Location` ヘッダー、操作する社員の識別子の例）を、仕様に加える（CS-055） |
+| | `ExpenseClaimApiFilter` | OpenAPI の属性で記述できない説明（`Location` ヘッダー、操作する社員の識別子の例、要求の本文の例）を、仕様に加える（CS-055） |
 | `Presentation.Request` | `ClaimContentRequest` | 申請と再申請の要求の本文。入力の形式の制約を属性で示す。値の保持だけを担当する |
 | `Presentation.Response` | `ExpenseClaimResponse` | 応答の本文。値の保持だけを担当する |
 | `Presentation.Adapter` | `ClaimContentRequestAdapter` | 要求の本文（`ClaimContentRequest`）を、Command の経費申請の内容（`ClaimContent`）に変換する |
@@ -193,7 +193,7 @@
 
 - OpenAPI の属性（`Swashbuckle.AspNetCore.Annotations`）は、プレゼンテーション層だけで使用します。この規則は、`LayerDependencyTest` で検証します。
 - 説明の文面は、Java 版の `ExpenseClaimApi` と同じとします。`Summary` は、要件定義のユースケースの名前と番号とします（例：「経費申請を承認する（REQ-2）」）。業務の規則（金額の境界など）は記述せず、要件定義の番号を示します。
-- 要求と応答の本文の各項目には、対訳表の用語で短い説明を付けます。
+- 要求と応答の本文の各項目には、対訳表の用語で短い説明を付けます。要求の本文の金額と摘要には、例の値（`3000`、「顧客訪問の交通費」）を付けます。
 - ヘッダー `X-Employee-Id` は、参照するを除く6つの操作に、必須で記述します。例の値は、サンプルの社員（申請、再申請、取下げは `E001`、承認と差戻しは `E002`、精算は `E004`）とします。
 
 ### 操作ごとの応答
@@ -250,3 +250,4 @@ Java 版と C# 版に同じ要求を送り、応答を照合しました（CS-05
 | Problem Details のスキーマの名前 | `ProblemDetail` | `ProblemDetails` |
 | 種別、状態、役割の列挙 | 項目ごとに値を並べる | 独立したスキーマとし、項目から参照する |
 | `servers` | 含む | 含まない |
+| 要求の本文の例を示す項目の名前（例の値は同じ） | `example` | `examples`（OpenAPI 3.1 の標準の項目。配列） |

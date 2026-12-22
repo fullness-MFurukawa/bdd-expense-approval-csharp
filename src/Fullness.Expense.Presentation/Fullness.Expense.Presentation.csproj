@@ -5,6 +5,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- OpenAPI の属性は、プレゼンテーション層だけで使用する（CS-054） -->
+    <PackageReference Include="Swashbuckle.AspNetCore.Annotations" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../Fullness.Expense.Application/Fullness.Expense.Application.csproj" />
     <ProjectReference Include="../Fullness.Expense.Domain/Fullness.Expense.Domain.csproj" />
     <ProjectReference Include="../Fullness.Expense.Shared/Fullness.Expense.Shared.csproj" />

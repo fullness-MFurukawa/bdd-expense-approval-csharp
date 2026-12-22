@@ -3,6 +3,8 @@
   <ItemGroup>
     <!-- データベースの選択は、Host だけで行う（CS-035） -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <!-- OpenAPI の仕様の生成と Swagger UI（CS-054） -->
+    <PackageReference Include="Swashbuckle.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>

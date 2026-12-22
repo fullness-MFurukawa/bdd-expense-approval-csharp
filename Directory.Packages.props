@@ -11,6 +11,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- OpenAPI の仕様と Swagger UI（CS-054） -->
+    <PackageVersion Include="Swashbuckle.AspNetCore" Version="11.0.1" />
+    <PackageVersion Include="Swashbuckle.AspNetCore.Annotations" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- .feature を実行する -->
     <PackageVersion Include="Reqnroll" Version="3.3.4" />
     <PackageVersion Include="Reqnroll.MSTest" Version="3.3.4" />
