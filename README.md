@@ -4,7 +4,7 @@
 
 Java 版のリポジトリ：https://github.com/fullness-MFurukawa/bdd-expense-approval-java
 
-現在は、段階3（インフラストラクチャ層）までを実装しています。ほかの層のプロジェクトは空です。段階の一覧は、`docs/work/tasks.md` に示します。
+現在は、段階4（アプリケーション層）までを実装しています。プレゼンテーション層のプロジェクトは空です。段階の一覧は、`docs/work/tasks.md` に示します。
 
 ## 構成
 
@@ -16,6 +16,7 @@ Java 版のリポジトリ：https://github.com/fullness-MFurukawa/bdd-expense-a
 | `docs/design/architecture.md` | アーキテクチャ（層構成、依存の向き、プロジェクトの構成） |
 | `docs/design/domain.md` | ドメイン層の設計（ドメインモデル、状態遷移、業務上の失敗の表現） |
 | `docs/design/infrastructure.md` | インフラストラクチャ層の設計（永続化、データベースの構成、サンプルの社員） |
+| `docs/design/application.md` | アプリケーション層の設計（ユースケースの構成と実行の手順、トランザクション） |
 | `docs/design/testing.md` | テストの設計（テストの構成、層ごとのテストの水準、ステップ定義の構成） |
 | `docs/design/decisions.md` | 設計判断の記録 |
 | `docs/design/images/` | クラス図の画像 |
@@ -30,7 +31,7 @@ Java 版のリポジトリ：https://github.com/fullness-MFurukawa/bdd-expense-a
 | `Directory.Build.props` | すべてのプロジェクトに共通の設定 |
 | `Directory.Packages.props` | 使用するライブラリの版 |
 
-アプリケーション層とプレゼンテーション層の設計の文書は、対応する段階で作成します。対訳表とテストの設計の文書には、対応する段階で追記します。
+プレゼンテーション層の設計の文書は、段階5で作成します。対訳表とテストの設計の文書には、段階5で追記します。
 
 ## .feature の用語の読み替え
 
@@ -62,7 +63,7 @@ dotnet build
 dotnet test
 ```
 
-ドメイン層のテスト99件（シナリオ94件と、MSTest のテスト5件）と、インフラストラクチャ層のテスト21件（シナリオ15件と、MSTest のテスト6件）が成功します。ほかの層のシナリオ81件は、ステップ定義がないため、スキップされます。
+ドメイン層のテスト99件（シナリオ94件と、MSTest のテスト5件）、アプリケーション層のテスト50件（シナリオ49件と、MSTest のテスト1件）、インフラストラクチャ層のテスト22件（シナリオ15件と、MSTest のテスト7件）が成功します。プレゼンテーション層のシナリオ32件は、ステップ定義がないため、スキップされます。
 
 シナリオの一覧は、次のコマンドで確認できます。
 

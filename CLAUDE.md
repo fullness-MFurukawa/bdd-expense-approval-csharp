@@ -2,7 +2,7 @@
 
 書籍『実践 振る舞い駆動開発』のサンプルプロジェクトの C# 版です。経費精算の承認業務を題材に、Gherkin で記述した仕様（`.feature`）を C# で実行します。
 
-この文書は、段階3（インフラストラクチャ層）までを反映した版です。段階が進むごとに、必要な方針を追加します。
+この文書は、段階4（アプリケーション層）までを反映した版です。段階が進むごとに、必要な方針を追加します。
 
 ## 守るべき事項
 
@@ -49,7 +49,7 @@ Java 版のリポジトリ（`../../Java/bdd-expense-approval`）は、参照す
 | `docs/design/domain.md` | ドメイン層の設計。ドメインモデル、状態遷移、業務上の失敗の表現を定める。 |
 | `docs/design/testing.md` | テストの設計。テストの構成、層ごとのテストの水準、シナリオの書式、ステップ定義の構成を定める。 |
 | `docs/design/infrastructure.md` | インフラストラクチャ層の設計。永続化を定める。 |
-| `docs/design/application.md`（段階4で作成） | アプリケーション層の設計。ユースケースの実行の手順を定める。 |
+| `docs/design/application.md` | アプリケーション層の設計。ユースケースの実行の手順を定める。 |
 | `docs/design/presentation.md`（段階5で作成） | プレゼンテーション層の設計。申請 API の入出力と、失敗の応答を定める。 |
 | `docs/design/decisions.md` | 設計判断の記録。判断と、その理由を記録する。 |
 | `docs/work/tasks.md` | 実装タスク。作業はこの文書のタスクを単位として進める。 |
@@ -79,6 +79,7 @@ C# 版の設計判断に記録のない事項は、Java 版の設計判断に従
 - 層構成、依存の向き、プロジェクトと名前空間の構成は、`docs/design/architecture.md` に従う。
 - ドメイン層（`Fullness.Expense.Domain`）は、ASP.NET Core と Entity Framework Core に依存させない。ドメイン層で使用できるのは、.NET の標準ライブラリだけである。
 - ドメインモデルは、`docs/design/domain.md` に従う。
+- ユースケースの実行の手順は、`docs/design/application.md` に従う。
 - 永続化は、`docs/design/infrastructure.md` に従う。表と列への対応づけは、`ExpenseDbContext` に記述する。SQLite に依存する処理は、`Fullness.Expense.Host` だけに置く（CS-035）。
 - プロジェクトの参照は、`docs/design/architecture.md`「2. プロジェクトの構成」の表に従う。表にない参照を加えない。
 - アプリケーションの起動と、依存性の注入の設定は、`Fullness.Expense.Host` に置く。
@@ -86,8 +87,10 @@ C# 版の設計判断に記録のない事項は、Java 版の設計判断に従
 - リポジトリの処理は、同期の処理とする（CS-026）。
 - Factory の実装は `Fullness.Expense.Domain` の中に置き、集約のコンストラクタは `internal` とする。経費申請の復元は、Factory を通す方法だけとする。
 - アプリケーション層は、ユースケースのインターフェイス（`Application.UseCase`）と、その実装であるインタラクター（`Application.Interactor`）に分ける。ユースケースのインターフェイスは、Command を受け取り、Result を返す。Command と Result の項目は標準の型とし、ドメイン層の型を使用しない。
-- 1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させる。インターフェイスの処理は `Execute` の1つだけとする。複数のインタラクターで共通の処理は、`Application.Interactor` の中の共通の部品とする。
-- プレゼンテーション層は、アプリケーション層のうち `Application.UseCase`、`Application.Command`、`Application.Result`、`Application.Exceptions` を参照し、`Application.Interactor` と `Application.Adapter` を参照しない。ドメイン層のうち例外（`Domain.Exceptions`）だけを参照し、要求と応答の本文の種別、状態、役割には、プレゼンテーション層の列挙（`Presentation.Value`）を使用する。
+- 1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させる。インターフェイスの処理は `Execute` の1つだけとする。複数のインタラクターで共通の処理は、`Application.Interactor` の中の共通の部品とする。共通の部品は `public` とするが、使用するのはインタラクターだけとする（CS-047）。
+- 経費申請を変更するインタラクターは、取得から保存までの処理を、`ITransactionManager` の `Execute` で囲む。参照する処理では、トランザクションを使用しない（CS-043、CS-044）。使用漏れはテストで検出されないため、インタラクターを追加または変更した場合は、コードで確かめる（CS-045）。
+- 今日の日付は、`TimeProvider` の `GetLocalNow` から取得する。`DateTime.Now` などのサーバーの時計を使用しない（CS-046）。
+- プレゼンテーション層は、アプリケーション層のうち `Application.UseCase`、`Application.Command`、`Application.Result`、`Application.Exceptions` を参照し、`Application.Interactor`、`Application.Adapter`、`Application.Transaction` を参照しない。ドメイン層のうち例外（`Domain.Exceptions`）だけを参照し、要求と応答の本文の種別、状態、役割には、プレゼンテーション層の列挙（`Presentation.Value`）を使用する。
 - 各層の名前空間は、クラスの種類ごとに分ける（`docs/design/architecture.md`「3. 名前空間の構成」）。
 - OpenAPI の属性は、プレゼンテーション層だけで使用する。
 - `Fullness.Expense.Shared` は、層ではなく、どの層にも属さない共通のプロジェクトである。.NET の標準ライブラリと Shared 自身だけに依存させる。ドメイン層は、Shared を参照しない。システムの内部のエラーは `Shared.Exceptions` に、変換のインターフェイス（`IAdapter`、`IBidirectionalAdapter`）は `Shared.Adapter` に置く。各層の Adapter は、その層の `Adapter` の名前空間に置く。
@@ -127,14 +130,14 @@ C# 版の設計判断に記録のない事項は、Java 版の設計判断に従
 - テストの対象のクラス、.feature、ステップ定義を1対1に対応させる。ステップ定義は `<対象のクラス>TestSteps` とする。テストのクラスは Reqnroll が .feature から生成するため、テストドライバは作成しない。
 - リポジトリの実装の2つのクラスは、クラスと .feature の名前を一致させる規則の例外とする（CS-012）。
 - ドメイン層は単体テストとし、協調するクラスは、継承して処理を上書きしたテストダブルに替える（CS-024）。リポジトリの実装、インタラクター、コントローラは結合テストとする。
-- リポジトリの実装の結合テストでは、保存と取得を、`RepositoryTestConfiguration` の `Execute` で、それぞれ別のスコープで実行する（CS-040）。
-- 承認ルートの等価性（CS-031）、例外の変換、500 の応答、OpenAPI の仕様、層の依存、プレゼンテーション層とドメイン層の列挙の値の一致は、MSTest のテストで検証する。
+- リポジトリの実装の結合テストでは、保存と取得を、`RepositoryTestConfiguration` の `Execute` で、それぞれ別のスコープで実行する（CS-040）。インタラクターの結合テストでは、操作の前の取得、ユースケースの実行、操作の後の取得を、`InteractorTestConfiguration` で、それぞれ別のスコープで実行する（CS-052）。
+- 承認ルートの等価性（CS-031）、例外の変換、変更の取り消し（CS-045）、データの不整合（CS-051）、500 の応答、OpenAPI の仕様、層の依存、プレゼンテーション層とドメイン層の列挙の値の一致は、MSTest のテストで検証する。
 - ステップ定義を作成した際は、対象の処理に誤りを入れて、対応するシナリオが失敗することを確かめる。誤りは、リポジトリではなく、一時的なコピーに1つずつ入れる。検出されなかった誤りがある場合は、報告し、対応を開発者に確認する（`docs/design/testing.md`「7. ステップ定義を作成した際の確認」）。
 
 ### ステップ定義
 
 - ステップ定義の名前空間は、テストの対象のクラスに揃える。メソッド名は、対訳表の「ステップ定義」に従う。
-- 単体テストの共通ステップは `Fullness.Expense.Steps.Unit` の `CommonSteps` に、ステップ定義のクラスの間で共有する状態は `UnitScenarioContext` に置く。
+- 単体テストの共通ステップは `Fullness.Expense.Steps.Unit` の `CommonSteps` に、ステップ定義のクラスの間で共有する状態は `UnitScenarioContext` に置く。インタラクターの結合テストでは、`Fullness.Expense.Application.Interactor` の `InteractorCommonSteps` と `InteractorScenarioContext` に置く。
 - 同じプロジェクトの中で、同じステップ文のステップ定義を重複させない。重複すると、Reqnroll の実行が失敗する（CS-017）。
 - パラメータ型と、ステップ文と表の値の変換は、`Fullness.Expense.Tests.Common` の `ParameterTypes` と `StepValueConverter` に置く。
 - ステップ定義には、業務の規則を記述しない。テストの対象の呼び出しと、結果の検証だけを行う。
@@ -157,6 +160,7 @@ docs/
 ├── design/               設計に分類される文書
 │   ├── architecture.md   アーキテクチャ
 │   ├── domain.md         ドメイン層の設計
+│   ├── application.md    アプリケーション層の設計
 │   ├── infrastructure.md インフラストラクチャ層の設計
 │   ├── testing.md        テストの設計
 │   ├── decisions.md      設計判断の記録

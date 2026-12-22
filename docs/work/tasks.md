@@ -43,7 +43,8 @@
 - [x] 4.1 アプリケーション層の設計の文書（`../design/application.md`）を作成し、対訳表に追記する
 - [x] 4.2 トランザクションの管理の方法を定める（CS-043）
 - [x] 4.3 アプリケーション層を実装し、`features/application/` の49件を成功させる
-- [x] 4.4 申請者が登録されていない経費申請を、システムの内部のエラーとすることを検証する MSTest のテストを作成する（Java 版の `OperatorRoleFinderTest` に対応する）
+- [x] 4.4 申請者が登録されていない経費申請を、システムの内部のエラーとすることを検証する MSTest のテストを作成する（Java 版の `OperatorRoleFinderTest` に対応する。CS-051）
+- [x] 4.5 保存した後に例外が発生した場合に、変更が取り消されることを検証する MSTest のテスト（`EfTransactionManagerRollbackTest`）を作成する（CS-045）。Java 版に対応するテストはない
 
 ## 段階5：プレゼンテーション層、層の依存の検証
 
