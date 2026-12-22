@@ -4,7 +4,7 @@
 
 Java 版のリポジトリ：https://github.com/fullness-MFurukawa/bdd-expense-approval-java
 
-現在は、段階1（リポジトリの土台）です。プロジェクトは空であり、経費精算の処理は実装していません。段階の一覧は、`docs/work/tasks.md` に示します。
+現在は、段階2（ドメイン層）までを実装しています。ほかの層のプロジェクトは空です。段階の一覧は、`docs/work/tasks.md` に示します。
 
 ## 構成
 
@@ -14,8 +14,12 @@ Java 版のリポジトリ：https://github.com/fullness-MFurukawa/bdd-expense-a
 | `docs/requirements/requirements.md` | 要件定義（ユースケース記述と受け入れ基準） |
 | `docs/requirements/images/` | ユースケース図の画像 |
 | `docs/design/architecture.md` | アーキテクチャ（層構成、依存の向き、プロジェクトの構成） |
+| `docs/design/domain.md` | ドメイン層の設計（ドメインモデル、状態遷移、業務上の失敗の表現） |
+| `docs/design/testing.md` | テストの設計（テストの構成、層ごとのテストの水準、ステップ定義の構成） |
 | `docs/design/decisions.md` | 設計判断の記録 |
+| `docs/design/images/` | クラス図の画像 |
 | `docs/shared/ubiquitous-language.md` | ユビキタス言語（業務担当者と開発者が共有する用語と、その意味） |
+| `docs/shared/glossary.md` | 対訳表（ユビキタス言語の用語と、クラス名、メソッド名などの対応） |
 | `docs/work/tasks.md` | 実装タスク |
 | `features/` | .feature（層ごとのフォルダに配置する） |
 | `src/` | 実装のプロジェクト（層ごとのプロジェクト、`Shared`、`Host`） |
@@ -25,7 +29,7 @@ Java 版のリポジトリ：https://github.com/fullness-MFurukawa/bdd-expense-a
 | `Directory.Build.props` | すべてのプロジェクトに共通の設定 |
 | `Directory.Packages.props` | 使用するライブラリの版 |
 
-層ごとの設計の文書、対訳表（`docs/shared/glossary.md`）、テストの設計の文書は、対応する段階で作成します。`ubiquitous-language.md` にある対訳表への参照は、段階2で有効になります。
+ドメイン層以外の層の設計の文書は、対応する段階で作成します。対訳表とテストの設計の文書には、対応する段階で追記します。
 
 ## .feature の用語の読み替え
 
@@ -57,7 +61,7 @@ dotnet build
 dotnet test
 ```
 
-段階1ではステップ定義がないため、190件のシナリオはすべてスキップされます。
+ドメイン層のテスト99件（シナリオ94件と、MSTest のテスト5件）が成功します。ほかの層のシナリオ96件は、ステップ定義がないため、スキップされます。
 
 シナリオの一覧は、次のコマンドで確認できます。
 
