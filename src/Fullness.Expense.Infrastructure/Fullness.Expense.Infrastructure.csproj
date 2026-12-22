@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../Fullness.Expense.Domain/Fullness.Expense.Domain.csproj" />
     <ProjectReference Include="../Fullness.Expense.Application/Fullness.Expense.Application.csproj" />
     <ProjectReference Include="../Fullness.Expense.Shared/Fullness.Expense.Shared.csproj" />

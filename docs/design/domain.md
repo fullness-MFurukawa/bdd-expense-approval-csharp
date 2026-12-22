@@ -124,7 +124,7 @@ C# の `enum` は、値に文面を持たせられません。受け付けない
 
 ### リポジトリ
 
-リポジトリのインターフェイス（`IExpenseClaimRepository`、`IEmployeeRepository`）は、`Domain.Repository` に置きます。処理は、保存する（`Save`）と、識別子で取得する（`FindById`）の2つです。いずれも同期の処理とします（CS-026）。取得する対象が存在しない場合は `null` を返します。実装はインフラストラクチャ層に置きます（`infrastructure.md`。段階3で作成）。
+リポジトリのインターフェイス（`IExpenseClaimRepository`、`IEmployeeRepository`）は、`Domain.Repository` に置きます。処理は、保存する（`Save`）と、識別子で取得する（`FindById`）の2つです。いずれも同期の処理とします（CS-026）。取得する対象が存在しない場合は `null` を返します。実装はインフラストラクチャ層に置きます（`infrastructure.md`）。
 
 ### 今日の日付
 
@@ -178,4 +178,4 @@ C# の `enum` は、値に文面を持たせられません。受け付けない
 
 ### システムの内部のエラー
 
-システムの内部のエラーはドメイン層に置かず、層に属さない共通のプロジェクト（`Shared.Exceptions`）に置きます（`architecture.md`「層に属さない共通のプロジェクト（Shared）」）。例外のクラスは、段階3で作成します。
+システムの内部のエラーはドメイン層に置かず、層に属さない共通のプロジェクト（`Shared.Exceptions`）に置きます（`architecture.md`「層に属さない共通のプロジェクト（Shared）」）。クラスは `InternalException` とします（CS-038）。

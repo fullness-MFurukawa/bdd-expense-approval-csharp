@@ -10,7 +10,7 @@
 |---|---|---|---|
 | ドメイン層 | 業務の判断。値オブジェクト、エンティティ、ドメインサービス。 | なし | `domain.md` |
 | アプリケーション層 | ユースケースの実行。ドメイン層の呼び出しの順序を制御する。操作する社員の役割の判定を呼び出し、トランザクションを管理する。 | ドメイン層 | `application.md`（段階4で作成） |
-| インフラストラクチャ層 | 永続化、外部との接続。 | ドメイン層、アプリケーション層 | `infrastructure.md`（段階3で作成） |
+| インフラストラクチャ層 | 永続化、外部との接続。 | ドメイン層、アプリケーション層 | `infrastructure.md` |
 | プレゼンテーション層 | API の入出力。HTTP の要求と応答の変換、失敗の応答への変換。 | アプリケーション層、ドメイン層（例外だけ） | `presentation.md`（段階5で作成） |
 
 依存の向きは、内側（ドメイン層）に向けます。ドメイン層は、ASP.NET Core と Entity Framework Core に依存させません。ドメイン層で使用できるのは、.NET の標準ライブラリだけです。
@@ -23,6 +23,8 @@
 
 Shared は層ではなく、どの層にも属さない共通のプロジェクトです。ドメインモデルが使用せず、複数の層で使用するクラスを置きます。Shared は、.NET の標準ライブラリと Shared 自身だけに依存します。ドメイン層は、Shared を参照しません。
 
+システムの内部のエラーを表す例外（`InternalException`）は、`Shared.Exceptions` に置きます（CS-038）。
+
 層をまたぐモデルの変換は、各層の Adapter が担当します。変換のインターフェイスは `Shared.Adapter` に置き、各層の Adapter は、これを実装して、その層の `Adapter` の名前空間に置きます（CS-005、CS-011）。
 
 | インターフェイス | 処理 |
@@ -32,7 +34,7 @@ Shared は層ではなく、どの層にも属さない共通のプロジェク�
 
 ### 起動と設定（Host）
 
-アプリケーションの起動と、依存性の注入の設定は、`Fullness.Expense.Host` に置きます（CS-009）。Java 版の起動クラスと `config` に対応します。ドメイン層の `[DomainService]` と `[DomainFactory]` が付いたクラスは、属性をもとに `Host.Config` が登録します（CS-023）。Host は、すべての層を参照できる唯一のプロジェクトです。Host を参照する `src/` のプロジェクトは設けません。
+アプリケーションの起動と、依存性の注入の設定は、`Fullness.Expense.Host` に置きます（CS-009）。Java 版の起動クラスと `config` に対応します。ドメイン層の `[DomainService]` と `[DomainFactory]` が付いたクラスは、属性をもとに `Host.Config` が登録します（CS-023）。データベースの選択と、インフラストラクチャ層のクラスの登録も、`Host.Config` が行います（CS-035、CS-037）。Host は、すべての層を参照できる唯一のプロジェクトです。Host を参照する `src/` のプロジェクトは設けません。
 
 ### 集約の組み立て（Factory）
 
@@ -98,7 +100,7 @@ Fullness.Expense
 ├── Infrastructure            インフラストラクチャ層（段階3）
 │   ├── Adapter               ドメイン層のクラスと Entity Framework Core 用のクラスを相互に変換する Adapter
 │   ├── Entity                Entity Framework Core 用のクラス
-│   ├── Repository            リポジトリの実装
+│   ├── Repository            ExpenseDbContext と、リポジトリの実装
 │   └── Initializer           起動の際の初期化（サンプルの社員の登録）
 ├── Presentation              プレゼンテーション層（段階5）
 │   ├── Controller            申請 API の要求を受け取るクラス
