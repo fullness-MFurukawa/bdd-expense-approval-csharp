@@ -2,7 +2,7 @@
 
 テストの構成、層ごとのテストの水準、シナリオの書式、シナリオを作成する対象、ステップ定義の構成、MSTest のテストに残すものを記述します。設計の判断は開発者が行い、AI はこの文書に従います。判断の理由は `decisions.md` に記録します。
 
-ドメイン層以外の層の詳細は、それぞれの段階で追記します。
+アプリケーション層とプレゼンテーション層の詳細は、それぞれの段階で追記します。
 
 ## 1. テストの構成
 
@@ -22,11 +22,11 @@
 |---|---|---|---|
 | ドメイン層（`Domain.Model`） | `ExpenseClaim`、`ApprovalRoute`、`RejectionReason` | 単体テスト | `@unit` |
 | ドメイン層（`Domain.Service`） | `ApprovalRoutePolicy`、`SubmissionPolicy`、`ApproverRoleResolver` | 単体テスト | `@unit` |
-| インフラストラクチャ層 | リポジトリの実装の2つのクラス（段階3） | 結合テスト | `@integration` |
+| インフラストラクチャ層（`Infrastructure.Repository`） | `EfExpenseClaimRepository`、`EfEmployeeRepository` | 結合テスト | `@integration` |
 | アプリケーション層 | 7つのインタラクター（段階4） | 結合テスト | `@integration`、フローの番号 |
 | プレゼンテーション層 | コントローラ（段階5） | 結合テスト | `@integration`、フローの番号 |
 
-テストのプロジェクトの構成は、`architecture.md`「4. テストのプロジェクトの構成」に従います。ドメイン層の単体テストに関わるクラスは、次のとおりです。
+テストのプロジェクトの構成は、`architecture.md`「4. テストのプロジェクトの構成」に従います。ドメイン層の単体テストと、リポジトリの実装の結合テストに関わるクラスは、次のとおりです。
 
 | プロジェクト | 名前空間 | クラス |
 |---|---|---|
@@ -34,6 +34,7 @@
 | | `Fullness.Expense.Domain.Model` | `ApprovalRouteEqualityTest`（MSTest のテスト。「6. MSTest のテスト」） |
 | | `Fullness.Expense.Domain.Service` | `ApprovalRoutePolicyTestSteps`、`SubmissionPolicyTestSteps`、`ApproverRoleResolverTestSteps` |
 | | `Fullness.Expense.Steps.Unit` | `CommonSteps`、`UnitScenarioContext`（単体テストだけで使用する） |
+| `Fullness.Expense.Infrastructure.Tests` | `Fullness.Expense.Infrastructure.Repository` | `EfExpenseClaimRepositoryTestSteps`、`EfEmployeeRepositoryTestSteps`、`RepositoryTestConfiguration` |
 | `Fullness.Expense.Tests.Common` | `Fullness.Expense.Steps.Common` | `ParameterTypes`、`StepValueConverter`（単体テストと結合テストで共通に使用する） |
 
 ## 2. 層ごとのテストの水準
@@ -52,6 +53,15 @@
 - テストダブルは、ドメインサービスを継承し、`virtual` の処理（`Validate`、`Decide`）を上書きしたクラスとします。`SubmissionPolicyStub` と `ApprovalRoutePolicyStub` を `ExpenseClaimTestSteps` の中に置き、モックのライブラリは使用しません（CS-024）。
 - 前提の経費申請は、Factory（`ExpenseClaimFactory`）で、状態、承認ルート、承認の記録を指定して作成します。
 - ASP.NET Core と Entity Framework Core を起動しません。
+
+### リポジトリの実装
+
+- 公開されたメソッドごとに、実際のデータベース（メモリ上の SQLite）に対して検証します。ドメイン層のクラスと Entity Framework Core 用のクラスの変換を含めて、保存した内容を同じ内容で取得できることを確かめます。
+- `RepositoryTestConfiguration` が、本番と同じ `Host.Config` の登録（`AddDomainFactories`、`AddInfrastructure`）を使用して、シナリオごとに依存性の注入とデータベースを構築します（CS-040）。`Program.cs` は実行しないため、サンプルの社員は登録されません。
+- シナリオごとに別のデータベースを使用するため、シナリオの間でデータは共有されません（CS-037）。
+- 保存と取得は、それぞれ別のスコープで実行し、データベースから読み直した内容を照合します。1つのスコープを使い続けると、取得が `ExpenseDbContext` の中のオブジェクトを返し、データベースに反映されていない誤りを検出できません。照合は、すべての項目について行います。
+- ステップ定義は、保存する経費申請と、照合に使用する経費申請を、どちらも Factory で作成します。そのため、Factory の組み立ての誤りは、このシナリオでは検出できません。Factory の誤りは、ドメイン層の単体テストとインタラクターの結合テストで検出します（Java 版 D-094）。
+- 検証しない事項は、CS-042 に記録します。
 
 ## 3. シナリオの書式
 
@@ -99,7 +109,9 @@
 |---|---|---|---|
 | 単体テスト | `CommonSteps` | `UnitScenarioContext` | Reqnroll の標準の機能。シナリオごとに作成し、ステップ定義のコンストラクタに渡す |
 
-結合テストの共通ステップと状態の共有は、段階3以降で定めます。
+リポジトリの実装の結合テストには、共通ステップを設けません。2つの .feature に、同じステップ文がないためです。シナリオの状態は、それぞれのステップ定義のクラスが保持します。`RepositoryTestConfiguration` は、Reqnroll の標準の機能で、シナリオごとに作成し、ステップ定義のコンストラクタに渡します。
+
+アプリケーション層とプレゼンテーション層の結合テストの共通ステップと状態の共有は、段階4以降で定めます。
 
 - ステップ定義のクラスには `[Binding]` を付けます。ステップの種別は、前提を `[Given]`、もしを `[When]`、ならばを `[Then]` とします。
 - 同じプロジェクトのステップ定義は、すべての .feature で有効になります。同じプロジェクトの中で、同じステップ文のステップ定義を重複させません（CS-017）。
@@ -116,6 +128,8 @@
 |---|---|
 | `ParameterTypes` | ステップ文のパラメータ型（{日付}、{金額}、{種別}、{状態} など）。`[StepArgumentTransformation]` で定義する。変換は `StepValueConverter` に任せる。 |
 | `StepValueConverter` | ステップ文と表の値を、ドメインの値に変換する。`static` のメソッドだけを持つ。形式の誤りと不明な値は `ArgumentException` とする。日本語の名称と値の対応は、対訳表の「列挙の値」に従う。 |
+
+項目と値を並べた2列の表は、`StepValueConverter` の `ToItems` で、項目の名前と値の対応に変換します。Reqnroll は表の1行目を見出しとして扱うため、1行目も項目に含めます。
 
 変換のメソッドの名前は、`ToExpenseType` のように `To` で始めます（CS-029）。
 

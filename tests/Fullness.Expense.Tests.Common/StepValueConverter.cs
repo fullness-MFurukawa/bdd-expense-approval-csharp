@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Fullness.Expense.Domain.Model;
+using Reqnroll;
 
 namespace Fullness.Expense.Steps.Common;
 
@@ -110,6 +111,29 @@ public static class StepValueConverter
     /// <summary>受け付けない理由を変換する。</summary>
     public static RejectionReason ToRejectionReason(string value) =>
         Lookup(RejectionReasons, value, "受け付けない理由");
+
+    /// <summary>
+    /// 項目と値を並べた2列の表を、項目の名前と値の対応に変換する。値は、文字列のまま返す。
+    /// </summary>
+    /// <remarks>
+    /// Reqnroll は、表の1行目を見出しとして扱う。この形の表には見出しがないため、1行目も項目に含める。
+    /// </remarks>
+    public static IReadOnlyDictionary<string, string> ToItems(DataTable table)
+    {
+        if (table.Header.Count != 2)
+        {
+            throw new ArgumentException($"項目と値の2列の表ではない: {table.Header.Count}列");
+        }
+
+        string[] firstRow = [.. table.Header];
+        var items = new Dictionary<string, string> { [firstRow[0]] = firstRow[1] };
+        foreach (var row in table.Rows)
+        {
+            items.Add(row[0], row[1]);
+        }
+
+        return items;
+    }
 
     private static IReadOnlyList<ApproverRole> ToRoles(string value) =>
         [.. value.Split(RoleSeparator).Select(ToApproverRole)];
