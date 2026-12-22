@@ -9,7 +9,7 @@
 | 層 | 責務 | 依存してよい層 | 設計の文書 |
 |---|---|---|---|
 | ドメイン層 | 業務の判断。値オブジェクト、エンティティ、ドメインサービス。 | なし | `domain.md` |
-| アプリケーション層 | ユースケースの実行。ドメイン層の呼び出しの順序を制御する。操作する社員の役割の判定を呼び出し、トランザクションを管理する。 | ドメイン層 | `application.md`（段階4で作成） |
+| アプリケーション層 | ユースケースの実行。ドメイン層の呼び出しの順序を制御する。操作する社員の役割の判定を呼び出し、トランザクションを管理する。 | ドメイン層 | `application.md` |
 | インフラストラクチャ層 | 永続化、外部との接続。 | ドメイン層、アプリケーション層 | `infrastructure.md` |
 | プレゼンテーション層 | API の入出力。HTTP の要求と応答の変換、失敗の応答への変換。 | アプリケーション層、ドメイン層（例外だけ） | `presentation.md`（段階5で作成） |
 
@@ -17,7 +17,7 @@
 
 プレゼンテーション層とアプリケーション層は、ユースケースの入力（Command）と出力（Result）でやり取りします。プレゼンテーション層は、ドメイン層のうち例外（`Domain.Exceptions`）だけを参照します。経費申請の処理を直接呼び出すことはせず、処理はアプリケーション層を通して呼び出します。
 
-アプリケーション層は、ユースケースのインターフェイス（`Application.UseCase`）と、その実装であるインタラクター（`Application.Interactor`）に分けます。プレゼンテーション層は、アプリケーション層のうち `Application.UseCase`、`Application.Command`、`Application.Result`、`Application.Exceptions` を参照し、`Application.Interactor` と `Application.Adapter` を参照しません。1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させます。
+アプリケーション層は、ユースケースのインターフェイス（`Application.UseCase`）と、その実装であるインタラクター（`Application.Interactor`）に分けます。プレゼンテーション層は、アプリケーション層のうち `Application.UseCase`、`Application.Command`、`Application.Result`、`Application.Exceptions` を参照し、`Application.Interactor`、`Application.Adapter`、`Application.Transaction` を参照しません。1つのユースケースに、1つのインターフェイスと1つのインタラクターを対応させます。
 
 ### 層に属さない共通のプロジェクト（Shared）
 
@@ -34,7 +34,7 @@ Shared は層ではなく、どの層にも属さない共通のプロジェク�
 
 ### 起動と設定（Host）
 
-アプリケーションの起動と、依存性の注入の設定は、`Fullness.Expense.Host` に置きます（CS-009）。Java 版の起動クラスと `config` に対応します。ドメイン層の `[DomainService]` と `[DomainFactory]` が付いたクラスは、属性をもとに `Host.Config` が登録します（CS-023）。データベースの選択と、インフラストラクチャ層のクラスの登録も、`Host.Config` が行います（CS-035、CS-037）。Host は、すべての層を参照できる唯一のプロジェクトです。Host を参照する `src/` のプロジェクトは設けません。
+アプリケーションの起動と、依存性の注入の設定は、`Fullness.Expense.Host` に置きます（CS-009）。Java 版の起動クラスと `config` に対応します。ドメイン層の `[DomainService]` と `[DomainFactory]` が付いたクラスは、属性をもとに `Host.Config` が登録します（CS-023）。データベースの選択と、インフラストラクチャ層のクラスの登録も、`Host.Config` が行います（CS-035、CS-037）。アプリケーション層のクラスと時計の登録も、同じです（CS-046、CS-050）。Host は、すべての層を参照できる唯一のプロジェクトです。Host を参照する `src/` のプロジェクトは設けません。
 
 ### 集約の組み立て（Factory）
 
@@ -69,6 +69,7 @@ Factory の実装（`ExpenseClaimFactory`）は、Domain のプロジェクト�
 | プレゼンテーション層は、アプリケーション層のインタラクターに依存しない | `LayerDependencyTest` |
 | プレゼンテーション層は、`Domain.Model`、`Domain.Service`、`Domain.Repository`、`Domain.Factory` に依存しない | `LayerDependencyTest` |
 | プレゼンテーション層は、アプリケーション層の Adapter（`Application.Adapter`）に依存しない | `LayerDependencyTest` |
+| プレゼンテーション層は、トランザクションの管理のインターフェイス（`Application.Transaction`）に依存しない | `LayerDependencyTest` |
 | プレゼンテーション層以外のクラスは、OpenAPI の属性に依存しない | `LayerDependencyTest` |
 | Shared は、.NET の標準ライブラリと Shared 自身だけに依存する | プロジェクトの参照（層）、`LayerDependencyTest`（外部のライブラリ） |
 | Shared の Adapter のインターフェイスを実装するクラスは、各層の `Adapter` の名前空間に置く | `LayerDependencyTest` |
@@ -96,11 +97,13 @@ Fullness.Expense
 │   ├── Result                ユースケースの出力（Result）
 │   ├── Adapter               Command からドメイン層の値への変換と、経費申請から Result への変換を担当する Adapter
 │   ├── Interactor            ユースケースの実装と、インタラクターの共通の部品
+│   ├── Transaction           トランザクションの管理のインターフェイス
 │   └── Exceptions            ユースケースの結果を表す例外
 ├── Infrastructure            インフラストラクチャ層（段階3）
 │   ├── Adapter               ドメイン層のクラスと Entity Framework Core 用のクラスを相互に変換する Adapter
 │   ├── Entity                Entity Framework Core 用のクラス
 │   ├── Repository            ExpenseDbContext と、リポジトリの実装
+│   ├── Transaction           トランザクションの管理の実装
 │   └── Initializer           起動の際の初期化（サンプルの社員の登録）
 ├── Presentation              プレゼンテーション層（段階5）
 │   ├── Controller            申請 API の要求を受け取るクラス

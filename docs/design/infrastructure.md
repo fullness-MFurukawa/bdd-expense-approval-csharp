@@ -16,6 +16,7 @@
 | `Infrastructure.Repository` | `ExpenseDbContext` | Entity Framework Core 用のクラスと、表の対応づけを定める（CS-035） |
 | | `EfExpenseClaimRepository` | ドメイン層の `IExpenseClaimRepository` の実装 |
 | | `EfEmployeeRepository` | ドメイン層の `IEmployeeRepository` の実装 |
+| `Infrastructure.Transaction` | `EfTransactionManager` | アプリケーション層の `ITransactionManager` の実装。`ExpenseDbContext` のトランザクションの中で、処理を実行する（CS-043） |
 | `Infrastructure.Initializer` | `SampleEmployeeLoader` | 起動の際に、サンプルの社員を登録する |
 
 Entity Framework Core 用のクラスは、値の保持だけを担当します。変換の処理は持たず、Adapter が使用するために、すべての項目を受け取る `public` のコンストラクタと、値を取得するプロパティを持ちます。値を変更する処理は公開しません。表と列への対応づけは、属性ではなく `ExpenseDbContext` に記述します。
@@ -30,9 +31,9 @@ Entity Framework Core 用のクラスは、値の保持だけを担当します�
 |---|---|---|
 | `DomainFactoryConfiguration`（`AddDomainFactories`） | `[DomainFactory]` の付いた Factory の実装。`IFactory<S, T>` の型で登録する（CS-023） | シングルトン |
 | `InfrastructureConfiguration`（`AddInfrastructure`） | データベースを保持するための接続、2つの Adapter | シングルトン |
-| | `ExpenseDbContext`、2つのリポジトリの実装、`SampleEmployeeLoader` | スコープ |
+| | `ExpenseDbContext`、2つのリポジトリの実装、`EfTransactionManager`、`SampleEmployeeLoader` | スコープ |
 
-リポジトリの実装は、ドメイン層のインターフェイスの型で登録します。
+リポジトリの実装は、ドメイン層のインターフェイスの型で登録します。`EfTransactionManager` は、アプリケーション層の `ITransactionManager` の型で登録します。
 
 ## 2. Entity Framework Core 用のクラスと、ドメイン層のクラスの分離
 
@@ -80,9 +81,10 @@ Entity Framework Core 用のクラスは、ドメイン層のクラスとは別�
 
 ### トランザクションとの関係
 
-トランザクションの管理の方法は、段階4で定めます（`application.md`）。インフラストラクチャ層は、次の事項を前提とします。
+トランザクションの範囲は、インタラクターが定めます（`application.md`「トランザクション」）。`EfTransactionManager` は、`ExpenseDbContext` でトランザクションを開始し、処理が正常に終わればコミットします。例外の場合は、コミットせずに終了し、変更を取り消します（CS-043）。インフラストラクチャ層は、次の事項を前提とします。
 
 - 1つのユースケースの中の2つのリポジトリの実装は、同じスコープの `ExpenseDbContext` を共有する。開始したトランザクションの中で `SaveChanges` を実行しても、コミットしない限り、すべての変更を取り消せる。
+- トランザクションは、開始の時点で書き込みの権利を得る。ほかのトランザクションが終了するまで、開始を待つため、取得から保存までの処理は、並行して実行されない。
 - `TransactionScope` は使用できない。Entity Framework Core の SQLite が対応していない。
 - 保存に失敗した後は、同じスコープで処理を続けない。`ExpenseDbContext` に失敗した変更が残り、次の保存で再び反映されようとするためである。
 

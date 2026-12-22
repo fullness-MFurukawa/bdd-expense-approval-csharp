@@ -6,7 +6,7 @@
 
 「ユビキタス言語」の列には、ユビキタス言語の用語を記述します。この列の「—」は、実装のために設けた名前で、対応する用語がないことを表します。「C#」の列には、このプロジェクトでの実装名を記述します。「備考」の列には、実装に関する事項（型の扱い、処理の委譲、対応するフローなど）だけを記述します。
 
-現在は、ドメイン層、インフラストラクチャ層、層に属さない共通のプロジェクト、設定と、ドメイン層とインフラストラクチャ層のテストで使用する名前を記述しています。ほかの層の名前は、それぞれの段階で追記します。
+現在は、ドメイン層、アプリケーション層、インフラストラクチャ層、層に属さない共通のプロジェクト、設定と、これらの層のテストで使用する名前を記述しています。プレゼンテーション層の名前は、段階5で追記します。
 
 ## ドメインモデル
 
@@ -120,11 +120,50 @@
 |---|---|---|
 | 申請を受け付けない | `ClaimRejectedException` | 受け付けない理由（`RejectionReason`）を保持する。 |
 | 操作を受け付けない | `OperationNotAllowedException` | 文面は保持しない。 |
+| 経費申請が存在しない | `ExpenseClaimNotFoundException` | アプリケーション層（`Application.Exceptions`）に置く。REQ-5-E1 |
 | — | `InternalException` | システムの内部のエラー（データベースへのアクセスの失敗、データの不整合）。層に属さない共通のプロジェクト（`Shared.Exceptions`）に置く。業務上の失敗とは区別する。原因の例外を保持する。実装のために設けた。対応する用語はない。CS-038 |
+
+## アプリケーション層
+
+アプリケーション層（`Fullness.Expense.Application`）のクラスは、ユースケースのインターフェイスを `UseCase` に、入力を `Command` に、出力を `Result` に、モデルの変換を担当する Adapter を `Adapter` に、ユースケースの実装と共通の部品を `Interactor` に、トランザクションの管理のインターフェイスを `Transaction` に、例外を `Exceptions` に配置します。
+
+| ユビキタス言語 | C# | 備考 |
+|---|---|---|
+| — | `ISubmitExpenseClaimUseCase` | 申請するユースケースのインターフェイス。実装のために設けた。対応する用語はない。REQ-1 |
+| — | `IApproveExpenseClaimUseCase` | 承認するユースケースのインターフェイス。実装のために設けた。対応する用語はない。REQ-2 |
+| — | `ISendBackExpenseClaimUseCase` | 差し戻すユースケースのインターフェイス。実装のために設けた。対応する用語はない。REQ-3 |
+| — | `IResubmitExpenseClaimUseCase` | 修正して再申請するユースケースのインターフェイス。実装のために設けた。対応する用語はない。REQ-4 |
+| — | `IFindExpenseClaimUseCase` | 参照するユースケースのインターフェイス。実装のために設けた。対応する用語はない。REQ-5 |
+| — | `IWithdrawExpenseClaimUseCase` | 取り下げるユースケースのインターフェイス。実装のために設けた。対応する用語はない。REQ-6 |
+| — | `ISettleExpenseClaimUseCase` | 精算するユースケースのインターフェイス。実装のために設けた。対応する用語はない。REQ-7 |
+| — | `SubmitExpenseClaimInteractor` など | 各ユースケースの実装。名前は、インターフェイスの名前から `I` を除き、`UseCase` を `Interactor` に替えたもの。実装のために設けた。対応する用語はない。 |
+| 申請する | `ISubmitExpenseClaimUseCase.Execute` | 引数は `SubmitExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 承認する | `IApproveExpenseClaimUseCase.Execute` | 引数は `ApproveExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 差し戻す | `ISendBackExpenseClaimUseCase.Execute` | 引数は `SendBackExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 修正して再申請する | `IResubmitExpenseClaimUseCase.Execute` | 引数は `ResubmitExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 参照する | `IFindExpenseClaimUseCase.Execute` | 引数は `FindExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 取り下げる | `IWithdrawExpenseClaimUseCase.Execute` | 引数は `WithdrawExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| 精算する | `ISettleExpenseClaimUseCase.Execute` | 引数は `SettleExpenseClaimCommand`。戻り値は `ExpenseClaimResult`。 |
+| — | `ExpenseClaimFinder` | インタラクターの共通の部品。経費申請を取得する（`Find`）。存在しなければ `ExpenseClaimNotFoundException`。実装のために設けた。対応する用語はない。CS-047 |
+| — | `OperatorFinder` | インタラクターの共通の部品。操作する社員を取得する（`Find`）。登録されていなければ `OperationNotAllowedException`。実装のために設けた。対応する用語はない。CS-047 |
+| — | `OperatorRoleFinder` | インタラクターの共通の部品。操作する社員の役割を取得する（`Find`）。判定は `ApproverRoleResolver` が行う。役割なしなら `OperationNotAllowedException`、申請者が登録されていなければ `InternalException`。実装のために設けた。対応する用語はない。CS-047 |
+| — | `ITransactionManager` | トランザクションの中で処理を実行する（`Execute`）インターフェイス。実装はインフラストラクチャ層に置く。実装のために設けた。対応する用語はない。CS-043 |
+| 経費申請の内容 | `ClaimContent` | `record`。種別（`Type`。列挙の値の名前）、金額（`Amount`）、発生日（`IncurredOn`）、摘要（`Description`）、領収書の有無（`ReceiptAttached`）を、標準の型で保持する。申請と再申請の Command の一部とする。 |
+| — | `SubmitExpenseClaimCommand` | `record`。申請するユースケースの入力。操作する社員の識別子（`OperatorId`）、経費申請の内容（`Content`）。実装のために設けた。対応する用語はない。 |
+| — | `ApproveExpenseClaimCommand` | `record`。承認するユースケースの入力。経費申請の識別子、操作する社員の識別子。実装のために設けた。対応する用語はない。 |
+| — | `SendBackExpenseClaimCommand` | `record`。差し戻すユースケースの入力。経費申請の識別子、操作する社員の識別子。実装のために設けた。対応する用語はない。 |
+| — | `ResubmitExpenseClaimCommand` | `record`。修正して再申請するユースケースの入力。経費申請の識別子（`ClaimId`）、操作する社員の識別子、経費申請の内容。実装のために設けた。対応する用語はない。 |
+| — | `FindExpenseClaimCommand` | `record`。参照するユースケースの入力。経費申請の識別子。実装のために設けた。対応する用語はない。 |
+| — | `WithdrawExpenseClaimCommand` | `record`。取り下げるユースケースの入力。経費申請の識別子、操作する社員の識別子。実装のために設けた。対応する用語はない。 |
+| — | `SettleExpenseClaimCommand` | `record`。精算するユースケースの入力。経費申請の識別子、操作する社員の識別子。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimResult` | `record`。ユースケースの結果。すべてのユースケースで共有する。項目は、`ExpenseClaim` の属性（承認の記録を除く）と同じ名前とし、次の承認者（`NextApprover`）を加える。種別、状態、役割は列挙の値の名前で、次の承認者がいない場合は `null` で表す。実装のために設けた。対応する用語はない。 |
+| — | `ClaimContentAdapter` | `IAdapter<ClaimContent, ClaimContentValues>` の実装。種別は、定義された名前だけを受け付ける。実装のために設けた。対応する用語はない。CS-048 |
+| — | `ClaimContentValues` | `record`。経費申請の内容を、ドメイン層の型で保持する。`ClaimContentAdapter` の変換先。実装のために設けた。対応する用語はない。 |
+| — | `ExpenseClaimResultAdapter` | `IAdapter<ExpenseClaim, ExpenseClaimResult>` の実装。実装のために設けた。対応する用語はない。 |
 
 ## インフラストラクチャ層
 
-インフラストラクチャ層（`Fullness.Expense.Infrastructure`）のクラスは、Adapter を `Adapter` に、Entity Framework Core 用のクラスを `Entity` に、`ExpenseDbContext` とリポジトリの実装を `Repository` に、`SampleEmployeeLoader` を `Initializer` に配置します。
+インフラストラクチャ層（`Fullness.Expense.Infrastructure`）のクラスは、Adapter を `Adapter` に、Entity Framework Core 用のクラスを `Entity` に、`ExpenseDbContext` とリポジトリの実装を `Repository` に、`EfTransactionManager` を `Transaction` に、`SampleEmployeeLoader` を `Initializer` に配置します。
 
 | ユビキタス言語 | C# | 備考 |
 |---|---|---|
@@ -136,6 +175,7 @@
 | — | `ExpenseDbContext` | Entity Framework Core 用のクラスと、表の対応づけを定める。経費申請（`ExpenseClaims`）と社員（`Employees`）を扱う。実装のために設けた。対応する用語はない。CS-035 |
 | — | `EfExpenseClaimRepository` | `IExpenseClaimRepository` の実装。実装のために設けた。対応する用語はない。CS-012 |
 | — | `EfEmployeeRepository` | `IEmployeeRepository` の実装。実装のために設けた。対応する用語はない。CS-012 |
+| — | `EfTransactionManager` | `ITransactionManager` の実装。`ExpenseDbContext` のトランザクションの中で、処理を実行する。実装のために設けた。対応する用語はない。CS-043 |
 | — | `SampleEmployeeLoader` | 起動の際に、サンプルの社員を登録する（`Load`）。実装のために設けた。対応する用語はない。CS-041 |
 
 `ExpenseClaimEntity` と `EmployeeEntity` の項目は、`ExpenseClaim` と `Employee` の属性と同じ名前とします。
@@ -156,7 +196,10 @@
 | ユビキタス言語 | C# | 備考 |
 |---|---|---|
 | — | `DomainFactoryConfiguration` | `[DomainFactory]` が付いたクラスを登録する（`AddDomainFactories`）。実装のために設けた。対応する用語はない。CS-023 |
-| — | `InfrastructureConfiguration` | データベースの接続、`ExpenseDbContext`、Adapter、リポジトリの実装、`SampleEmployeeLoader` を登録する（`AddInfrastructure`）。実装のために設けた。対応する用語はない。CS-037 |
+| — | `DomainServiceConfiguration` | `[DomainService]` が付いたクラスを登録する（`AddDomainServices`）。実装のために設けた。対応する用語はない。CS-023 |
+| — | `ApplicationConfiguration` | アプリケーション層の Adapter、インタラクター、共通の部品を登録する（`AddApplication`）。実装のために設けた。対応する用語はない。CS-050 |
+| — | `ClockConfiguration` | 時計（`TimeProvider`）を登録する（`AddClock`）。実装のために設けた。対応する用語はない。CS-046 |
+| — | `InfrastructureConfiguration` | データベースの接続、`ExpenseDbContext`、Adapter、リポジトリの実装、`EfTransactionManager`、`SampleEmployeeLoader` を登録する（`AddInfrastructure`）。実装のために設けた。対応する用語はない。CS-037 |
 
 ## ステップ定義
 
@@ -171,15 +214,21 @@
 | — | `ParameterTypes` | ステップ文のパラメータ型（`Fullness.Expense.Steps.Common`）。実装のために設けた。対応する用語はない。 |
 | — | `StepValueConverter` | ステップ文と表の値を、ドメインの値に変換する（`Fullness.Expense.Steps.Common`）。`static` のメソッドだけを持つ。項目と値を並べた表は、`ToItems` で、項目の名前と値の対応に変換する。実装のために設けた。対応する用語はない。 |
 | — | `RepositoryTestConfiguration` | リポジトリの実装の結合テストで、依存性の注入とメモリ上の SQLite を、シナリオごとに構築する（`Fullness.Expense.Infrastructure.Repository`）。リポジトリの処理を、呼び出すごとに別のスコープで実行する（`Execute`）。実装のために設けた。対応する用語はない。CS-040 |
+| — | `InteractorCommonSteps` | インタラクターの結合テストの共通ステップ（`Fullness.Expense.Application.Interactor`）。実装のために設けた。対応する用語はない。 |
+| — | `InteractorScenarioContext` | インタラクターの結合テストのステップ定義のクラスの間で共有する、シナリオごとの状態（`Fullness.Expense.Application.Interactor`）。実装のために設けた。対応する用語はない。 |
+| — | `InteractorTestConfiguration` | インタラクターの結合テストで、依存性の注入とメモリ上の SQLite を、シナリオごとに構築する（`Fullness.Expense.Application.Interactor`）。処理を、呼び出すごとに別のスコープで実行する（`Execute`）。実装のために設けた。対応する用語はない。CS-052 |
+| — | `TestClock` | シナリオの中で日付を設定できる時計（`Fullness.Expense.Steps.Common`）。日付は `SetToday` で設定し、`Today` で取得する。実装のために設けた。対応する用語はない。CS-046 |
 | — | `ApprovalRouteEqualityTest` | MSTest のテスト（`Fullness.Expense.Domain.Model`）。検証の内容は `testing.md`「6. MSTest のテスト」に従う。実装のために設けた。対応する用語はない。CS-031 |
 | — | `EfExpenseClaimRepositoryExceptionTest`、`EfEmployeeRepositoryExceptionTest` | MSTest のテスト（`Fullness.Expense.Infrastructure.Repository`）。データベースへのアクセスの例外の変換を検証する。検証の内容は `testing.md`「6. MSTest のテスト」に従う。実装のために設けた。対応する用語はない。CS-039 |
+| — | `EfTransactionManagerRollbackTest` | MSTest のテスト（`Fullness.Expense.Infrastructure.Transaction`）。例外が発生した場合の取り消しを検証する。実装のために設けた。対応する用語はない。CS-045 |
+| — | `OperatorRoleFinderExceptionTest` | MSTest のテスト（`Fullness.Expense.Application.Interactor`）。申請者が登録されていない経費申請を、システムの内部のエラーとすることを検証する。実装のために設けた。対応する用語はない。CS-051 |
 
 ステップ文とメソッド名の対応は、次のとおりです。同じステップ文には、定義するクラスが異なっても、同じメソッド名を使用します。
 
 | 種別 | ステップ文 | メソッド名 | 定義するクラス |
 |---|---|---|---|
-| ならば | 申請は受け付けられる | `SubmissionIsAccepted` | `CommonSteps` |
-| ならば | 申請は{受け付けない理由}ため受け付けられない | `SubmissionIsRejectedBecause` | `CommonSteps` |
+| ならば | 申請は受け付けられる | `SubmissionIsAccepted` | `CommonSteps`、`SubmitExpenseClaimInteractorTestSteps` |
+| ならば | 申請は{受け付けない理由}ため受け付けられない | `SubmissionIsRejectedBecause` | `CommonSteps`、`SubmitExpenseClaimInteractorTestSteps` |
 | ならば | 承認ルートは {承認ルート} になる | `ApprovalRouteIs` | `CommonSteps` |
 | 前提 | 承認ルートが {承認ルート} の経費申請がある | `ClaimWithApprovalRouteExists` | `ExpenseClaimTestSteps` |
 | 前提 | 状態が {状態} の経費申請がある | `ClaimWithStatusExists` | `ExpenseClaimTestSteps` |
@@ -189,15 +238,15 @@
 | 前提 | 承認ルートの決定の結果は {承認ルート} である | `DecidedApprovalRouteIs` | `ExpenseClaimTestSteps` |
 | 前提 | 申請の検証は{受け付けない理由}ため受け付けない | `SubmissionPolicyRejectsBecause` | `ExpenseClaimTestSteps` |
 | 前提 | 申請者が {金額} の {種別} で再申請した | `ApplicantResubmitted` | `ExpenseClaimTestSteps` |
-| 前提 | {役割}が経費申請を差し戻した | `ApproverSentBack` | `ExpenseClaimTestSteps` |
-| もし | 申請者が {金額} の {種別} を申請する | `ApplicantSubmits` | `ExpenseClaimTestSteps` |
-| もし | {役割}が経費申請を承認する | `ApproverApproves` | `ExpenseClaimTestSteps` |
-| もし | {役割}が経費申請を差し戻す | `ApproverSendsBack` | `ExpenseClaimTestSteps` |
-| もし | 申請者が {金額} の {種別} で再申請する | `ApplicantResubmits` | `ExpenseClaimTestSteps` |
-| もし | 申請者でない社員が {金額} の {種別} で再申請する | `NonApplicantResubmits` | `ExpenseClaimTestSteps` |
-| もし | 申請者が経費申請を取り下げる | `ApplicantWithdraws` | `ExpenseClaimTestSteps` |
-| もし | 申請者でない社員が経費申請を取り下げる | `NonApplicantWithdraws` | `ExpenseClaimTestSteps` |
-| もし | {役割}が経費申請を精算する | `ApproverSettles` | `ExpenseClaimTestSteps` |
+| 前提 | {役割}が経費申請を差し戻した | `ApproverSentBack` | `ExpenseClaimTestSteps`、`InteractorCommonSteps` |
+| もし | 申請者が {金額} の {種別} を申請する | `ApplicantSubmits` | `ExpenseClaimTestSteps`、`SubmitExpenseClaimInteractorTestSteps` |
+| もし | {役割}が経費申請を承認する | `ApproverApproves` | `ExpenseClaimTestSteps`、`ApproveExpenseClaimInteractorTestSteps` |
+| もし | {役割}が経費申請を差し戻す | `ApproverSendsBack` | `ExpenseClaimTestSteps`、`SendBackExpenseClaimInteractorTestSteps` |
+| もし | 申請者が {金額} の {種別} で再申請する | `ApplicantResubmits` | `ExpenseClaimTestSteps`、`ResubmitExpenseClaimInteractorTestSteps` |
+| もし | 申請者でない社員が {金額} の {種別} で再申請する | `NonApplicantResubmits` | `ExpenseClaimTestSteps`、`ResubmitExpenseClaimInteractorTestSteps` |
+| もし | 申請者が経費申請を取り下げる | `ApplicantWithdraws` | `ExpenseClaimTestSteps`、`WithdrawExpenseClaimInteractorTestSteps` |
+| もし | 申請者でない社員が経費申請を取り下げる | `NonApplicantWithdraws` | `ExpenseClaimTestSteps`、`WithdrawExpenseClaimInteractorTestSteps` |
+| もし | {役割}が経費申請を精算する | `ApproverSettles` | `ExpenseClaimTestSteps`、`SettleExpenseClaimInteractorTestSteps` |
 | ならば | 経費申請は{役割}の承認待ちになる | `ClaimIsPendingApprovalBy` | `ExpenseClaimTestSteps` |
 | ならば | 経費申請は{役割}の承認待ちのままである | `ClaimRemainsPendingApprovalBy` | `ExpenseClaimTestSteps` |
 | ならば | 経費申請は{状態}になる | `ClaimBecomes` | `ExpenseClaimTestSteps` |
@@ -206,12 +255,12 @@
 | ならば | 承認の記録は {承認の記録} のままである | `ApprovedRolesRemain` | `ExpenseClaimTestSteps` |
 | ならば | 経費申請の内容は {金額} の {種別} になる | `ClaimContentBecomes` | `ExpenseClaimTestSteps` |
 | ならば | 経費申請の内容は {金額} の {種別} のままである | `ClaimContentRemains` | `ExpenseClaimTestSteps` |
-| ならば | 承認は受け付けられない | `ApprovalIsNotAllowed` | `ExpenseClaimTestSteps` |
-| ならば | 差戻しは受け付けられない | `SendBackIsNotAllowed` | `ExpenseClaimTestSteps` |
-| ならば | 再申請は受け付けられない | `ResubmissionIsNotAllowed` | `ExpenseClaimTestSteps` |
-| ならば | 取り下げは受け付けられない | `WithdrawalIsNotAllowed` | `ExpenseClaimTestSteps` |
-| ならば | 精算は受け付けられない | `SettlementIsNotAllowed` | `ExpenseClaimTestSteps` |
-| ならば | 再申請は{受け付けない理由}ため受け付けられない | `ResubmissionIsRejectedBecause` | `ExpenseClaimTestSteps` |
+| ならば | 承認は受け付けられない | `ApprovalIsNotAllowed` | `ExpenseClaimTestSteps`、`ApproveExpenseClaimInteractorTestSteps` |
+| ならば | 差戻しは受け付けられない | `SendBackIsNotAllowed` | `ExpenseClaimTestSteps`、`SendBackExpenseClaimInteractorTestSteps` |
+| ならば | 再申請は受け付けられない | `ResubmissionIsNotAllowed` | `ExpenseClaimTestSteps`、`ResubmitExpenseClaimInteractorTestSteps` |
+| ならば | 取り下げは受け付けられない | `WithdrawalIsNotAllowed` | `ExpenseClaimTestSteps`、`WithdrawExpenseClaimInteractorTestSteps` |
+| ならば | 精算は受け付けられない | `SettlementIsNotAllowed` | `ExpenseClaimTestSteps`、`SettleExpenseClaimInteractorTestSteps` |
+| ならば | 再申請は{受け付けない理由}ため受け付けられない | `ResubmissionIsRejectedBecause` | `ExpenseClaimTestSteps`、`ResubmitExpenseClaimInteractorTestSteps` |
 | 前提 | 承認ルートは {承認ルート} である | `ApprovalRouteIsGiven` | `ApprovalRouteTestSteps` |
 | もし | 承認の記録が {承認の記録} のときの、次の承認者を求める | `FindsNextApprover` | `ApprovalRouteTestSteps` |
 | ならば | 次の承認者は{役割}になる | `NextApproverIs` | `ApprovalRouteTestSteps` |
@@ -251,6 +300,51 @@
 | ならば | 取得した社員は、変更後の社員と同じ内容である | `RetrievedEmployeeIsSameAsChanged` | `EfEmployeeRepositoryTestSteps` |
 | ならば | 取得した社員は、最初に保存した社員と同じ内容である | `RetrievedEmployeeIsSameAsFirstSaved` | `EfEmployeeRepositoryTestSteps` |
 | ならば | 社員は取得できない | `EmployeeIsNotFound` | `EfEmployeeRepositoryTestSteps` |
+| 前提 | 今日は {日付} である | `TodayIs` | `InteractorCommonSteps` |
+| 前提 | 申請者と、申請者の上長、部門長、経理部門の担当者が登録されている | `EmployeesAreRegistered` | `InteractorCommonSteps` |
+| 前提 | 申請者が {金額} の {種別} を申請した | `ApplicantSubmitted` | `InteractorCommonSteps` |
+| 前提 | 申請者が {日付} に、発生日 {日付} で申請した | `ApplicantSubmittedOn` | `InteractorCommonSteps` |
+| 前提 | 申請者が次の内容で申請した: | `ApplicantSubmittedWithContent` | `InteractorCommonSteps` |
+| 前提 | {役割}が経費申請を承認した | `ApproverApproved` | `InteractorCommonSteps` |
+| ならば | その操作は受け付けられない | `OperationIsNotAllowed` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請は{役割}の承認待ちである | `RegisteredClaimIsPendingApprovalBy` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請は承認済みである | `RegisteredClaimIsApproved` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請は差戻しである | `RegisteredClaimIsReturned` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請は取下げ済みである | `RegisteredClaimIsWithdrawn` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請は精算済みである | `RegisteredClaimIsSettled` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請の承認の記録に、{役割}の承認が加わる | `ApprovalIsRecordedFor` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請は変わらない | `RegisteredClaimIsUnchanged` | `InteractorCommonSteps` |
+| ならば | 経費申請が存在しないことが通知される | `ClaimNotFoundIsNotified` | `InteractorCommonSteps` |
+| ならば | 登録されている経費申請の承認ルートは {承認ルート} である | `RegisteredClaimApprovalRouteIs` | `InteractorCommonSteps` |
+| もし | 申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で申請する | `ApplicantSubmitsWithDetails` | `SubmitExpenseClaimInteractorTestSteps` |
+| もし | 登録されていない社員が {金額} の {種別} を申請する | `UnregisteredEmployeeSubmits` | `SubmitExpenseClaimInteractorTestSteps` |
+| ならば | 登録されている経費申請の申請者と内容は、申請したとおりである | `RegisteredClaimMatchesSubmission` | `SubmitExpenseClaimInteractorTestSteps` |
+| ならば | 経費申請は登録されない | `ClaimIsNotRegistered` | `SubmitExpenseClaimInteractorTestSteps` |
+| もし | 申請者が経費申請を承認する | `ApplicantApproves` | `ApproveExpenseClaimInteractorTestSteps` |
+| もし | 登録されていない社員が経費申請を承認する | `UnregisteredEmployeeApproves` | `ApproveExpenseClaimInteractorTestSteps` |
+| もし | 上長が登録されていない経費申請を承認する | `ApprovesUnregisteredClaim` | `ApproveExpenseClaimInteractorTestSteps` |
+| ならば | 承認は受け付けられる | `ApprovalIsAccepted` | `ApproveExpenseClaimInteractorTestSteps` |
+| もし | 申請者が経費申請を差し戻す | `ApplicantSendsBack` | `SendBackExpenseClaimInteractorTestSteps` |
+| もし | 登録されていない社員が経費申請を差し戻す | `UnregisteredEmployeeSendsBack` | `SendBackExpenseClaimInteractorTestSteps` |
+| もし | 上長が登録されていない経費申請を差し戻す | `SendsBackUnregisteredClaim` | `SendBackExpenseClaimInteractorTestSteps` |
+| ならば | 差戻しは受け付けられる | `SendBackIsAccepted` | `SendBackExpenseClaimInteractorTestSteps` |
+| もし | 申請者が 発生日 {日付}、金額 {金額}、領収書 {領収書} で再申請する | `ApplicantResubmitsWithDetails` | `ResubmitExpenseClaimInteractorTestSteps` |
+| もし | 登録されていない社員が {金額} の {種別} で再申請する | `UnregisteredEmployeeResubmits` | `ResubmitExpenseClaimInteractorTestSteps` |
+| もし | 申請者が登録されていない経費申請を再申請する | `ResubmitsUnregisteredClaim` | `ResubmitExpenseClaimInteractorTestSteps` |
+| ならば | 再申請は受け付けられる | `ResubmissionIsAccepted` | `ResubmitExpenseClaimInteractorTestSteps` |
+| ならば | 登録されている経費申請の内容は、再申請したとおりである | `RegisteredClaimMatchesResubmission` | `ResubmitExpenseClaimInteractorTestSteps` |
+| ならば | 登録されている経費申請の承認の記録はない | `RegisteredClaimHasNoApprovals` | `ResubmitExpenseClaimInteractorTestSteps` |
+| もし | 経費申請を参照する | `FindsClaim` | `FindExpenseClaimInteractorTestSteps` |
+| もし | 登録されていない経費申請を参照する | `FindsUnregisteredClaim` | `FindExpenseClaimInteractorTestSteps` |
+| ならば | 参照した経費申請は、次の内容である: | `FoundClaimIs` | `FindExpenseClaimInteractorTestSteps` |
+| ならば | 参照した経費申請の識別子は、申請した経費申請の識別子である | `FoundClaimIdIsSubmittedId` | `FindExpenseClaimInteractorTestSteps` |
+| もし | 登録されていない社員が経費申請を取り下げる | `UnregisteredEmployeeWithdraws` | `WithdrawExpenseClaimInteractorTestSteps` |
+| もし | 申請者が登録されていない経費申請を取り下げる | `WithdrawsUnregisteredClaim` | `WithdrawExpenseClaimInteractorTestSteps` |
+| ならば | 取り下げは受け付けられる | `WithdrawalIsAccepted` | `WithdrawExpenseClaimInteractorTestSteps` |
+| もし | 申請者が経費申請を精算する | `ApplicantSettles` | `SettleExpenseClaimInteractorTestSteps` |
+| もし | 登録されていない社員が経費申請を精算する | `UnregisteredEmployeeSettles` | `SettleExpenseClaimInteractorTestSteps` |
+| もし | 経理が登録されていない経費申請を精算する | `SettlesUnregisteredClaim` | `SettleExpenseClaimInteractorTestSteps` |
+| ならば | 精算は受け付けられる | `SettlementIsAccepted` | `SettleExpenseClaimInteractorTestSteps` |
 
 ### パラメータ型
 
