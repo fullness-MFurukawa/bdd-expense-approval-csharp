@@ -209,7 +209,7 @@
 
 422 の本文の `reason` と `detail` は、専用のスキーマを設けず、応答の説明に記述します。
 
-生成された仕様は、MSTest のテスト `ExpenseClaimControllerOpenApiTest` で検証します。
+生成された仕様は、MSTest のテスト `ExpenseClaimControllerOpenApiTest` で検証します。操作、応答、ヘッダー、本文の型のほかに、要求の本文と、ヘッダー `X-Employee-Id` の例の値も検証します（CS-062）。
 
 ## 6. Java 版との差
 

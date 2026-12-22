@@ -36,7 +36,7 @@ app.UseSwaggerUI(options =>
     options.RoutePrefix = "swagger-ui";
     options.SwaggerEndpoint("/v3/api-docs", "申請 API");
 });
-app.MapGet("/swagger-ui.html", () => Results.Redirect("/swagger-ui/index.html")).ExcludeFromDescription();
+app.MapGet("/swagger-ui.html", () => Results.Redirect("/swagger-ui/index.html"));
 
 app.MapControllers();
 
