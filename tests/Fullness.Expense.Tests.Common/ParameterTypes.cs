@@ -13,6 +13,26 @@ namespace Fullness.Expense.Steps.Common;
 [Binding]
 public class ParameterTypes
 {
+    /// <summary>承認者の役割を変換する。</summary>
+    [StepArgumentTransformation("(上長|部門長|経理)", Name = "役割")]
+    public ApproverRole ToApproverRole(string value) => StepValueConverter.ToApproverRole(value);
+
+    /// <summary>
+    /// 「上長、部門長、経理」の形の承認ルートを変換する。役割を承認の順序に並べ、読点で区切る。
+    /// </summary>
+    [StepArgumentTransformation(
+        "((?:上長|部門長|経理)(?:、(?:上長|部門長|経理))*)",
+        Name = "承認ルート")]
+    public ApprovalRoute ToApprovalRoute(string value) => StepValueConverter.ToApprovalRoute(value);
+
+    /// <summary>
+    /// 「なし」、または「上長、部門長」の形の承認の記録を変換する。役割を承認の順序に並べ、読点で区切る。
+    /// </summary>
+    [StepArgumentTransformation(
+        "(なし|(?:上長|部門長|経理)(?:、(?:上長|部門長|経理))*)",
+        Name = "承認の記録")]
+    public IReadOnlyList<ApproverRole> ToApprovedRoles(string value) => StepValueConverter.ToApprovedRoles(value);
+
     /// <summary>受け付けない理由を変換する。</summary>
     [StepArgumentTransformation(
         "(金額が下限に満たない|発生日が未来の日付である|申請期限を過ぎている|領収書が添付されていない)",
