@@ -1,0 +1,5 @@
+{
+  "bindingAssemblies": [
+    { "assembly": "Fullness.Expense.Tests.Common" }
+  ]
+}

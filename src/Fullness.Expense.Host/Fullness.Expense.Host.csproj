@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="../Fullness.Expense.Domain/Fullness.Expense.Domain.csproj" />
+    <ProjectReference Include="../Fullness.Expense.Application/Fullness.Expense.Application.csproj" />
+    <ProjectReference Include="../Fullness.Expense.Infrastructure/Fullness.Expense.Infrastructure.csproj" />
+    <ProjectReference Include="../Fullness.Expense.Presentation/Fullness.Expense.Presentation.csproj" />
+    <ProjectReference Include="../Fullness.Expense.Shared/Fullness.Expense.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

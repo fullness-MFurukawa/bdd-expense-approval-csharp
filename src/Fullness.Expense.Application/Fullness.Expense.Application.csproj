@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../Fullness.Expense.Domain/Fullness.Expense.Domain.csproj" />
+    <ProjectReference Include="../Fullness.Expense.Shared/Fullness.Expense.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

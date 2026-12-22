@@ -1,0 +1,12 @@
+# ビルドの生成物
+bin/
+obj/
+
+# テストの結果
+TestResults/
+
+# 開発環境の設定
+.vs/
+.vscode/
+.idea/
+*.user

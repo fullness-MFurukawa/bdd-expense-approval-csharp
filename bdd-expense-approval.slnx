@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Fullness.Expense.Application/Fullness.Expense.Application.csproj" />
+    <Project Path="src/Fullness.Expense.Domain/Fullness.Expense.Domain.csproj" />
+    <Project Path="src/Fullness.Expense.Host/Fullness.Expense.Host.csproj" />
+    <Project Path="src/Fullness.Expense.Infrastructure/Fullness.Expense.Infrastructure.csproj" />
+    <Project Path="src/Fullness.Expense.Presentation/Fullness.Expense.Presentation.csproj" />
+    <Project Path="src/Fullness.Expense.Shared/Fullness.Expense.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Fullness.Expense.Application.Tests/Fullness.Expense.Application.Tests.csproj" />
+    <Project Path="tests/Fullness.Expense.Architecture.Tests/Fullness.Expense.Architecture.Tests.csproj" />
+    <Project Path="tests/Fullness.Expense.Domain.Tests/Fullness.Expense.Domain.Tests.csproj" />
+    <Project Path="tests/Fullness.Expense.Infrastructure.Tests/Fullness.Expense.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Fullness.Expense.Presentation.Tests/Fullness.Expense.Presentation.Tests.csproj" />
+    <Project Path="tests/Fullness.Expense.Tests.Common/Fullness.Expense.Tests.Common.csproj" />
+  </Folder>
+</Solution>
