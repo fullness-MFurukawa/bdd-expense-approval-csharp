@@ -47,6 +47,54 @@ Java 版のリポジトリ：https://github.com/fullness-MFurukawa/bdd-expense-a
 | `domain.model.ExpenseClaim` などのクラスの位置 | `Fullness.Expense` からの名前空間（`Domain.Model.ExpenseClaim` など） |
 | 「D-」で始まる番号 | Java 版の設計判断の番号（CS-016） |
 
+## 設計原則とデザインパターン
+
+このプロジェクトで使用している設計原則、アーキテクチャ、ドメイン駆動設計の構成要素と、適用している箇所を示します。名前空間は、`Fullness.Expense` からの相対で示します。設計判断の内容と理由は、`CS-` で始まる番号は `docs/design/decisions.md` を、「Java 版 D-」で始まる番号は Java 版のリポジトリの `docs/design/decisions.md` を参照してください。
+
+### 設計原則
+
+| 設計原則 | 適用している箇所 | 内容 | 設計判断 |
+|---|---|---|---|
+| 単一責任の原則 | `Domain.Service` の `ApprovalRoutePolicy`、`SubmissionPolicy` | 承認ルートの決定と申請の検証を、経費申請から分離する。 | Java 版 D-004 |
+| | `Infrastructure.Adapter` の `ExpenseClaimEntityAdapter`、`EmployeeEntityAdapter` | モデルの変換を、Entity Framework Core 用のクラスから分離する。Entity Framework Core 用のクラス（`Infrastructure.Entity`）は、値の保持だけを担当する。 | CS-005、Java 版 D-093 |
+| | `Application.Adapter` の `ClaimContentAdapter`、`ExpenseClaimResultAdapter` | モデルの変換を、インタラクターから分離する。インタラクターは、ユースケースの実行の手順だけを担当する。 | Java 版 D-095 |
+| | `Presentation.Adapter` の `ClaimContentRequestAdapter`、`ExpenseClaimResponseAdapter` | モデルの変換を、要求と応答のクラスから分離する。要求と応答のクラス（`Presentation.Request`、`Presentation.Response`）は、値の保持だけを担当する。 | Java 版 D-096 |
+| | `Presentation.Value` の `UpperSnakeCaseEnumConverter<T>` | 列挙の値（`PendingApproval`）と申請 API の表記（`PENDING_APPROVAL`）の変換を、列挙と Adapter から分離する。変換は、JSON の読み書きの際に行う。列挙は値の定義だけを、Adapter はモデルの変換だけを担当する。 | CS-013、CS-057 |
+| | `Domain.Factory` の `IFactory<S, T>`、`Domain.Model` の `ExpenseClaimFactory` | 値からの集約の組み立て（復元）を、`ExpenseClaim` から分離する。新しい経費申請の作成は、`ExpenseClaim` の申請する処理が担当する。`ExpenseClaim` が公開する処理は、業務処理だけとする。 | CS-006、CS-025、Java 版 D-094 |
+| 依存関係逆転の原則 | `Domain.Repository` の `IExpenseClaimRepository`、`IEmployeeRepository` と、`Infrastructure.Repository` の `EfExpenseClaimRepository`、`EfEmployeeRepository` | リポジトリのインターフェイスをドメイン層に置き、インフラストラクチャ層が実装する。ドメイン層は、永続化の方法に依存しない。 | CS-012、Java 版 D-046 |
+| | `Application.Transaction` の `ITransactionManager` と、`Infrastructure.Transaction` の `EfTransactionManager` | トランザクションの管理のインターフェイスをアプリケーション層に置き、インフラストラクチャ層が実装する。インタラクターは、Entity Framework Core に依存せずに、トランザクションの範囲を定める。 | CS-043 |
+| | `Application.UseCase` のユースケースのインターフェイスと、`Application.Interactor` のインタラクター | プレゼンテーション層は、インタラクターではなく、ユースケースのインターフェイスに依存する。 | CS-063、Java 版 D-069、D-071 |
+| インターフェイス分離の原則 | `Application.UseCase` の `ISubmitExpenseClaimUseCase` など7つのインターフェイス | 1つのユースケースに1つのインターフェイスを対応させ、処理は `Execute` の1つだけとする。利用する側は、必要なユースケースのインターフェイスだけに依存できる。 | Java 版 D-070 |
+| | `Shared.Adapter` の `IAdapter<S, T>`、`IBidirectionalAdapter<S, T>` | 変換だけのインターフェイス（`IAdapter<S, T>`）と、復元を加えたインターフェイス（`IBidirectionalAdapter<S, T>`）を分ける。 | CS-005、CS-011、Java 版 D-093 |
+
+### アーキテクチャ
+
+| 項目 | 適用している箇所 | 内容 | 設計判断 |
+|---|---|---|---|
+| クリーンアーキテクチャの層構成 | `Domain`、`Application`、`Infrastructure`、`Presentation` | 依存の向きを内側（ドメイン層）に向ける。ドメイン層は、.NET の標準ライブラリとドメイン層自身だけに依存し、ASP.NET Core と Entity Framework Core に依存しない。プレゼンテーション層は、ドメイン層のうち例外だけを参照し、要求と応答の本文にはプレゼンテーション層の列挙を使用する。 | CS-008、Java 版 D-055、D-068、D-096 |
+| プロジェクトの参照による、層の依存の制限 | `src/` の層ごとのプロジェクト（`Fullness.Expense.Domain` など） | 層ごとにプロジェクトを分け、依存してよい層だけを参照する。参照に含まれない層を使用すると、ビルドが失敗する。`src/` の中ですべての層を参照するのは、起動と設定を担当する `Fullness.Expense.Host` だけとする。 | CS-004、CS-009、CS-063 |
+| ユースケースとインタラクター | `Application.UseCase`、`Application.Interactor` | 『Clean Architecture』の用語に揃え、ユースケースのインターフェイスと、その実装であるインタラクターに分ける。 | Java 版 D-069、D-070 |
+| Command と Result | `Application.Command`、`Application.Result` | ユースケースは、入力（Command）を受け取り、出力（Result）を返す。項目は標準の型とし、ドメイン層の型を使用しない。 | Java 版 D-095 |
+| フレームワークからの独立 | `Domain.Service` の `[DomainService]`、`Domain.Factory` の `[DomainFactory]`、`Host.Config` の `DomainServiceConfiguration`、`DomainFactoryConfiguration` | ドメイン層で定義した、ASP.NET Core に依存しない属性を付け、依存性の注入への登録はドメイン層の外の設定で行う。 | CS-023、Java 版 D-045、D-094 |
+| | `Shared.Exceptions` の `InternalException` | データベースへのアクセスの例外を、フレームワークに依存しない例外に変換する。アプリケーション層とプレゼンテーション層は、Entity Framework Core の例外の型に依存しない。 | CS-038、Java 版 D-072、D-075 |
+| 層に属さない共通のプロジェクト | `Shared` | 複数の層で使用するクラスを置く。.NET の標準ライブラリと `Shared` 自身だけに依存する。ドメイン層は `Shared` を参照しない。 | CS-004、Java 版 D-075、D-093 |
+| Adapter | `Shared.Adapter`（インターフェイス）、`Presentation.Adapter`、`Application.Adapter`、`Infrastructure.Adapter`（実装） | 層をまたぐモデルの変換を担当する。各層の Adapter は、その層の `Adapter` の名前空間に置く。 | CS-005、Java 版 D-093、D-095、D-096 |
+
+このプロジェクトの Adapter は、「モデルの変換を担当するクラス」を指します。インターフェイスの合わないクラスを既存のインターフェイスに合わせる、GoF の Adapter パターンとは異なります。
+
+層の依存は、プロジェクトの参照と、ArchUnitNET を使用したテスト `LayerDependencyTest` で検証しています（CS-063）。プロジェクトの参照は、層の全体の単位で依存を制限します。`LayerDependencyTest` の規則は11個で、プロジェクトの参照だけでは防げない依存を検証します。ドメイン層が .NET の標準ライブラリとドメイン層自身だけに依存すること、プレゼンテーション層が、インタラクターとアプリケーション層の Adapter に依存しないこと、ドメイン層については例外だけを参照すること、Adapter の実装を `Adapter` の名前空間に置くこと、`ExpenseClaim` のコンストラクタを呼び出すのは `ExpenseClaim` と `ExpenseClaimFactory` だけであることなどを含みます。プレゼンテーション層がインフラストラクチャ層に依存しないことは、プロジェクトの参照を1つ加えると破ることができるため、両方で検証します。規則の一覧は、`docs/design/architecture.md`「層の依存の検証」に示します。
+
+### ドメイン駆動設計の構成要素
+
+| 構成要素 | 適用している箇所 | 内容 | 設計判断 |
+|---|---|---|---|
+| エンティティ | `Domain.Model` の `ExpenseClaim`、`Employee` | 識別子（`ExpenseClaimId`、`EmployeeId`）を持ち、識別子で特定する。 | Java 版 D-043、D-047 |
+| 値オブジェクト | `Domain.Model` の `Money`、`EmployeeId`、`ExpenseClaimId`、`ApprovalRoute`、列挙（`ExpenseType`、`ClaimStatus`、`ApproverRole`）、`RejectionReason` | `record` または列挙とし、値で区別する。`ApprovalRoute` には、役割の並びを順序を含めて比較する等価性を定義する。`RejectionReason` は、名前と通知する文面を保持するクラスとし、定義した4つの値だけを使用する。 | CS-021、CS-027、Java 版 D-006、D-009、D-047 |
+| 集約 | `Domain.Model` の `ExpenseClaim`（集約ルート） | 申請の内容、状態、承認ルート、承認の記録をまとめる。状態の遷移は、経費申請の処理だけが行う。経費申請の生成は、申請する処理（`Submit`）と、Factory による復元に限る。 | CS-006、Java 版 D-010、D-094 |
+| ドメインサービス | `Domain.Service` の `ApprovalRoutePolicy`、`SubmissionPolicy`、`ApproverRoleResolver` | 経費申請に属さない業務の判断（承認ルートの決定、申請の検証、役割の判定）を担当する。`[DomainService]` を付ける。 | CS-023、Java 版 D-004、D-044、D-045 |
+| リポジトリ | `Domain.Repository` の `IExpenseClaimRepository`、`IEmployeeRepository` | 経費申請と社員を、保存する、識別子で取得する。実装はインフラストラクチャ層に置く。 | CS-026、Java 版 D-046 |
+| Factory | `Domain.Factory` の `IFactory<S, T>`、`Domain.Model` の `ExpenseClaimFactory`、`ExpenseClaimSnapshot` | 組み立ての元になる値（`ExpenseClaimSnapshot`）から、経費申請の集約を組み立てる。検証と承認ルートの決定は行わない。 | CS-006、CS-025、Java 版 D-094 |
+
 ## 範囲に含めない事項
 
 このサンプルは、認証を範囲に含めません。申請 API では、操作する社員の識別子を要求のヘッダー `X-Employee-Id` で指定します。実際のシステムでは、認証によって操作する社員を特定する必要があります。
