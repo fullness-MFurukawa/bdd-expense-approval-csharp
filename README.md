@@ -4,7 +4,7 @@
 
 Java 版のリポジトリ：https://github.com/fullness-MFurukawa/bdd-expense-approval-java
 
-現在は、段階5（プレゼンテーション層、層の依存の検証）までを実装しています。残りは、GitHub Actions のワークフロー（段階6）です。段階の一覧は、`docs/work/tasks.md` に示します。
+段階1（リポジトリの土台）から段階6（GitHub Actions のワークフロー）までを実装しています。段階の一覧は、`docs/work/tasks.md` に示します。
 
 ## 構成
 
@@ -27,6 +27,7 @@ Java 版のリポジトリ：https://github.com/fullness-MFurukawa/bdd-expense-a
 | `features/` | .feature（層ごとのフォルダに配置する） |
 | `src/` | 実装のプロジェクト（層ごとのプロジェクト、`Shared`、`Host`） |
 | `tests/` | テストのプロジェクト（C# + Reqnroll + MSTest） |
+| `.github/workflows/` | GitHub Actions のワークフロー |
 | `CLAUDE.md` | 規約ファイル |
 | `bdd-expense-approval.slnx` | ソリューション |
 | `Directory.Build.props` | すべてのプロジェクトに共通の設定 |
@@ -90,6 +91,14 @@ dotnet test --list-tests
 ```bash
 dotnet test tests/Fullness.Expense.Domain.Tests
 ```
+
+### GitHub Actions でテストを実行する
+
+`master` ブランチへのプッシュと、プルリクエストを契機に、GitHub Actions のワークフロー（`.github/workflows/test.yml`）が実行されます。ワークフローは、.NET 10 を設定し、`dotnet test --logger html` ですべてのテストを実行して、テストの報告書を保存します（CS-064）。`--logger html` は、`dotnet test` の実行に、HTML の報告書の出力を加える指定です。
+
+結果は、GitHub のリポジトリの「Actions」タブで、ワークフロー「テスト」の実行を開いて確認できます。テストの報告書は、実行のページの「Artifacts」に `test-report` の名前で保存されます。ダウンロードして展開すると、テストのプロジェクトごとのフォルダの `TestResults` に、HTML のファイルが1つずつあります。ブラウザで開くと、シナリオとテストごとの結果を確認できます。報告書は、テストが失敗した場合も保存されます。
+
+同じ報告書は、手元でも `dotnet test --logger html` で生成できます。
 
 ### アプリケーションを起動する
 

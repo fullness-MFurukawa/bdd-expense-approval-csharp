@@ -2,7 +2,7 @@
 
 書籍『実践 振る舞い駆動開発』のサンプルプロジェクトの C# 版です。経費精算の承認業務を題材に、Gherkin で記述した仕様（`.feature`）を C# で実行します。
 
-この文書は、段階5（プレゼンテーション層、層の依存の検証）までを反映した版です。段階が進むごとに、必要な方針を追加します。
+この文書は、段階6（GitHub Actions のワークフロー）までを反映した版です。段階が進むごとに、必要な方針を追加します。
 
 ## 守るべき事項
 
@@ -166,6 +166,7 @@ docs/
 │   ├── domain.md         ドメイン層の設計
 │   ├── application.md    アプリケーション層の設計
 │   ├── infrastructure.md インフラストラクチャ層の設計
+│   ├── presentation.md   プレゼンテーション層の設計
 │   ├── testing.md        テストの設計
 │   ├── decisions.md      設計判断の記録
 │   └── images/           クラス図の画像
@@ -181,4 +182,5 @@ features/                 .feature（Java 版と同じ内容）
 └── presentation/         コントローラの結合テスト
 src/                      実装のプロジェクト
 tests/                    テストのプロジェクト
+.github/workflows/        GitHub Actions のワークフロー
 ```

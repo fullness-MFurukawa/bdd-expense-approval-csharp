@@ -1,0 +1,31 @@
+name: テスト
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: リポジトリを取得する
+        uses: actions/checkout@v7
+
+      - name: .NET 10 を設定する
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: テストを実行する
+        run: dotnet test --logger html
+
+      - name: テストの報告書を保存する
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: tests/*/TestResults/*.html
