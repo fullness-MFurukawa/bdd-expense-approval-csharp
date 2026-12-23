@@ -20,7 +20,7 @@ Java 版のリポジトリ：https://github.com/fullness-MFurukawa/bdd-expense-a
 | `docs/design/presentation.md` | プレゼンテーション層の設計（申請 API の入出力、失敗の応答、OpenAPI、Java 版との差） |
 | `docs/design/testing.md` | テストの設計（テストの構成、層ごとのテストの水準、ステップ定義の構成） |
 | `docs/design/decisions.md` | 設計判断の記録 |
-| `docs/design/images/` | クラス図の画像 |
+| `docs/design/images/` | アーキテクチャ図、クラス図などの画像 |
 | `docs/shared/ubiquitous-language.md` | ユビキタス言語（業務担当者と開発者が共有する用語と、その意味） |
 | `docs/shared/glossary.md` | 対訳表（ユビキタス言語の用語と、クラス名、メソッド名などの対応） |
 | `docs/work/tasks.md` | 実装タスク |
@@ -50,6 +50,8 @@ Java 版のリポジトリ：https://github.com/fullness-MFurukawa/bdd-expense-a
 ## 設計原則とデザインパターン
 
 このプロジェクトで使用している設計原則、アーキテクチャ、ドメイン駆動設計の構成要素と、適用している箇所を示します。名前空間は、`Fullness.Expense` からの相対で示します。設計判断の内容と理由は、`CS-` で始まる番号は `docs/design/decisions.md` を、「Java 版 D-」で始まる番号は Java 版のリポジトリの `docs/design/decisions.md` を参照してください。
+
+![アーキテクチャ図](docs/design/images/architecture.png)
 
 ### 設計原則
 

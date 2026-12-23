@@ -169,7 +169,7 @@ docs/
 │   ├── presentation.md   プレゼンテーション層の設計
 │   ├── testing.md        テストの設計
 │   ├── decisions.md      設計判断の記録
-│   └── images/           クラス図の画像
+│   └── images/           アーキテクチャ図、クラス図などの画像
 ├── shared/               要件定義と設計の両方で使用する文書
 │   ├── ubiquitous-language.md  ユビキタス言語
 │   └── glossary.md       対訳表
