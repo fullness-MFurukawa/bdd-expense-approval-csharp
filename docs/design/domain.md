@@ -12,9 +12,18 @@
 - 経費申請は、申請者を社員の識別子で保持します。図の経費申請と社員の間の線は、この参照を表します。
 - 承認ルートの決定と申請の検証が使用する値（金額、経費の種別、承認ルート）への依存は、図では省略しています。
 
+![ドメイン層のクラス図](images/domain-classes.png)
+
+- 図は、C# のクラス名、属性の型、処理の引数と戻り値で示した、ドメイン層のクラス図です（CS-067）。エンティティ、値オブジェクト、列挙、ドメインサービス、例外を記載しています。Factory とリポジトリは、次の図に示します。
+- ExpenseClaim は、Employee を参照しません。申請者を ApplicantId（EmployeeId）で保持し、Employee とは EmployeeId を介してだけつながります。
+- 下線を引いた処理（Submit、Generate）と、RejectionReason の4つの値は、static です。Submit と Resubmit の引数は省略しています。引数は、対訳表の「処理」に従います。
+- RejectionReason の4つの値は、RejectionReason 型の `static readonly` のフィールドです。図では、型を省いています（CS-021）。
+- ApprovalRoute に定義した等価性（CS-027）は、図に記載していません。内容は、「値オブジェクトの等価性」に記述します。
+- 一部の依存（ApprovalRoutePolicy と SubmissionPolicy が使用する値への依存、ApproverRoleResolver から ApproverRole への依存）は、図では省略しています。
+
 ![Factory とリポジトリのクラス図](images/domain-factory-repository.png)
 
-- 図は、C# のクラス名、属性の型、処理の引数と戻り値で、ドメイン層の Factory とリポジトリを示します（CS-066）。ExpenseClaim と Employee の属性と処理は省略しています。属性と処理の名前は、対訳表の「属性」と「処理」に示します。
+- 図は、C# のクラス名、属性の型、処理の引数と戻り値で、ドメイン層の Factory とリポジトリを示します（CS-066）。ExpenseClaim と Employee の属性と処理は省略しています。詳細は、ドメイン層のクラス図に示します。
 - ExpenseClaimFactory は、`IFactory<ExpenseClaimSnapshot, ExpenseClaim>` を実装します。ExpenseClaimSnapshot を受け取り、ExpenseClaim を組み立てます。
 - リポジトリはインターフェイスであり、実装はインフラストラクチャ層に置きます。
 
@@ -49,7 +58,7 @@
 
 ### クラスの構成
 
-名前空間は、`Fullness.Expense.Domain` からの相対で示します。クラス名で示したクラス図のうち、Factory とリポジトリの図は、「1. ドメインモデル」の冒頭に示します（CS-066）。ドメイン層のクラス図は、開発者が作成した後に加えます（CS-030）。
+名前空間は、`Fullness.Expense.Domain` からの相対で示します。クラス名で示した2つのクラス図（ドメイン層のクラス図、Factory とリポジトリのクラス図）は、「1. ドメインモデル」の冒頭に示します（CS-066、CS-067）。
 
 | 名前空間 | クラス | 型の種類 |
 |---|---|---|
